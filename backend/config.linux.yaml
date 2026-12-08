@@ -1,0 +1,38 @@
+# Linux / 国产系统（麒麟、统信、Rocky、Ubuntu、Debian）示例配置
+db_path: ./data/nvr.db
+web_root: ..
+server:
+    listen: :8088
+    base_url: http://192.168.1.10:8088
+    cors_origins: []
+    tls_cert: ""
+    tls_key: ""
+    trust_proxy: true
+auth:
+    admin_password: ChangeMe_Str0ng!
+    session_hours: 12
+    max_fail: 5
+    lock_minutes: 10
+storage:
+    record_root: ./data/record
+    snapshot_root: ./data/snap
+    export_root: ./data/export
+    segment_minutes: 10
+    overwrite_percent: 90
+    overwrite_enabled: false
+    keep_days: 180
+    min_free_gb: 10
+third_party: third_party
+media:
+    ffmpeg: ffmpeg
+    ffprobe: ffprobe
+    max_streams: 12
+    mediamtx_api: http://127.0.0.1:9997
+    whep_base: http://127.0.0.1:8889
+    demo: false
+    record_enabled: true
+    mediamtx_bin: ""
+    mediamtx_autostart: true
+    rtsp_listen: ":8554"
+    auto_fetch_deps: true
+    transcode_hevc: true

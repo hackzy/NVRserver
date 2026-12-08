@@ -1,0 +1,33 @@
+# 在 NAS 的 /volume1/docker/nvr 下放置本文件与 .env，执行 docker compose up -d
+# 构建上下文为仓库根目录，因此需要把整个项目一起拷到 NAS，或改用已推送的镜像。
+services:
+  nvr:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: nvr-nas:2.5.0
+    container_name: nvr
+    restart: unless-stopped
+    network_mode: host          # 直连摄像机网段：RTSP 554 + ONVIF 组播发现
+    environment:
+      TZ: Asia/Shanghai
+      NVR_PORT: "8088"
+      NVR_DB: /app/data/nvr.db
+      NVR_RECORD_ROOT: /record
+      NVR_SNAPSHOT_ROOT: /snapshot
+      NVR_EXPORT_ROOT: /export
+      NVR_WEB_ROOT: /app/www
+      NVR_MAX_STREAMS: "12"
+      NVR_RECORD_ENABLED: "true"
+      NVR_ADMIN_PASSWORD: ${NVR_ADMIN_PASSWORD:?请在 .env 设置}
+    volumes:
+      - /volume1/docker/nvr/data:/app/data
+      - /volume1/nvr_rec:/record
+      - /volume1/nvr_snap:/snapshot
+      - /volume1/share/export:/export
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8088/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

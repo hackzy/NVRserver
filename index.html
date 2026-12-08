@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NAS NVR · 网页版录像管理系统</title>
+<link rel="icon" href="data:,">
+<style>@@CSS@@</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 9h5M2 15h5M17 9h5M17 15h5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-hard-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3"/><path d="M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-skip-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><path d="M5 19V5"/></symbol>
+  <symbol id="i-skip-forward" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-volume-2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M9 2v2M15 20v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M5 9 2 12l3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></symbol>
+  <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-arrow-up-left" viewBox="0 0 24 24"><path d="M17 17 7 7M7 17V7h10"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+  <symbol id="i-arrow-down-left" viewBox="0 0 24 24"><path d="M17 7 7 17M17 17H7V7"/></symbol>
+  <symbol id="i-arrow-down-right" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7v10H7"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></span>
+      <span class="brand-txt"><b>NAS NVR 录像中枢</b><span id="brandVer">v2.4.1 · DOCKER</span></span>
+    </div>
+    <div class="top-div"></div>
+    <div class="top-stats">
+      <span class="tstat" id="stSvc"><i class="dot"></i>服务 <b>运行中</b></span>
+      <span class="tstat" id="stCh">通道 <b>7/8</b> 在线</span>
+      <span class="tstat" id="stDisk">存储 <b>14.87 / 24 TB</b></span>
+      <span class="tstat" id="stMem">拉流 <b>1.24 GB</b> 内存</span>
+    </div>
+    <div class="top-right">
+      <div class="clock"><b id="clockTime">00:00:00</b><span id="clockDate">—</span></div>
+      <button class="iconbtn" aria-label="报警" onclick="document.querySelector('[data-page=alarms]').click()"><svg class="ic"><use href="#i-bell"></use></svg><span class="cnt" id="alarmCnt" style="display:none">0</span></button>
+      <div class="user"><span class="avatar" id="userAvatar">AD</span><span class="user-txt"><b id="userName">admin</b><span id="userRole">管理员</span></span></div>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="rail" aria-label="主导航">
+      <div class="rail-group">监控</div>
+      <button class="nav active" data-page="preview"><svg class="ic"><use href="#i-video"></use></svg><span>实时预览</span><span class="tag" id="navPreview">0</span></button>
+      <button class="nav" data-page="playback"><svg class="ic"><use href="#i-film"></use></svg><span>录像回放</span></button>
+      <div class="rail-group">资源</div>
+      <button class="nav" data-page="devices"><svg class="ic"><use href="#i-camera"></use></svg><span>设备管理</span></button>
+      <button class="nav" data-page="storage"><svg class="ic"><use href="#i-hard-drive"></use></svg><span>存储管理</span></button>
+      <button class="nav" data-page="alarms"><svg class="ic"><use href="#i-bell"></use></svg><span>报警中心</span><span class="tag hot" id="alarmNavCnt" style="display:none">0</span></button>
+      <button class="nav" data-page="logs"><svg class="ic"><use href="#i-list"></use></svg><span>日志中心</span></button>
+      <div class="rail-group">系统</div>
+      <button class="nav" data-page="users"><svg class="ic"><use href="#i-users"></use></svg><span>用户权限</span></button>
+      <button class="nav" data-page="network"><svg class="ic"><use href="#i-network"></use></svg><span>网络配置</span></button>
+      <button class="nav" data-page="system"><svg class="ic"><use href="#i-settings"></use></svg><span>系统设置</span></button>
+      <button class="nav" data-page="docs"><svg class="ic"><use href="#i-book-open"></use></svg><span>架构与部署</span></button>
+      <div class="rail-foot" id="railFoot">
+        <b>192.168.1.10:8088</b><br>群晖 DS923+ · DSM 7.2<br>开机自启 · 已运行 12 天
+      </div>
+    </nav>
+
+    <main class="main">
+      <!-- ============ 实时预览 ============ -->
+      <section class="page active" id="pg-preview">
+        <div class="page-head">
+          <div>
+            <h1><svg class="ic"><use href="#i-video"></use></svg>实时预览</h1>
+            <p>多画面上墙、拖拽换位、PTZ 云台与对讲监听；弱网自动切换子码流，单画面可全屏放大。</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" role="group" aria-label="分屏布局">
+              <button data-layout="1" aria-label="单画面">1</button>
+              <button data-layout="4" class="on" aria-label="四画面">4</button>
+              <button data-layout="9" aria-label="九画面">9</button>
+              <button data-layout="16" aria-label="十六画面">16</button>
+            </div>
+            <div class="seg" role="group" aria-label="码流">
+              <button data-stream="main" class="on">主码流</button>
+              <button data-stream="sub">子码流</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-wrap">
+          <div class="card chan-list">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-camera"></use></svg>通道列表</h3>
+              <div class="right tiny mono muted" id="chanCount">—</div></div>
+            <div class="card-body" style="padding:6px" id="chanList"></div>
+          </div>
+
+          <div>
+            <div class="view-bar">
+              <span class="chip ok" id="hdrOnline"><i class="dot"></i>— 路在线</span>
+              <span class="chip warn" id="hdrWarn" style="display:none"></span>
+              <span class="tiny muted mono" id="hdrHint">解码 1080P · WebRTC 低延迟</span>
+              <div class="grow">
+                <button class="btn btn-sm" data-act-all-snap><svg class="ic"><use href="#i-camera"></use></svg>全部截图</button>
+                <button class="btn btn-sm"><svg class="ic"><use href="#i-volume-2"></use></svg>音频矩阵</button>
+              </div>
+            </div>
+            <div class="grid-view grid-4" id="gridView" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div class="tile" draggable="true" data-ch="1" data-slot="0" tabindex="0" aria-label="大门口 画面">
+                <div class="scene" style="--h:198"></div>
+                <div class="tile-osd">
+                  <div class="osd-top"><div class="osd-name"><i class="dot rec"></i>大门口</div><span class="osd-meta">2688×1520</span></div>
+                  <div class="osd-bot"><span class="osd-time" data-clock="1">00:00:00</span><span class="osd-badge"><span>主码流</span><span>4096k</span></span></div>
+                </div>
+                <div class="tile-tools">
+                  <button data-act="snap" title="截图" aria-label="截图"><svg class="ic"><use href="#i-camera"></use></svg></button>
+                  <button data-act="full" title="全屏" aria-label="全屏"><svg class="ic"><use href="#i-maximize"></use></svg></button>
+                  <button data-act="ptz" title="云台" aria-label="云台"><svg class="ic"><use href="#i-move"></use></svg></button>
+                </div>
+              </div>
+              <div class="tile" draggable="true" data-ch="2" data-slot="1" tabindex="0" aria-label="停车场入口 画面">
+                <div class="scene" style="--h:214"></div>
+                <div class="tile-osd">
+                  <div class="osd-top"><div class="osd-name"><i class="dot"></i>停车场入口</div><span class="osd-meta">2560×1440</span></div>
+                  <div class="osd-bot"><span class="osd-time" data-clock="2">00:00:00</span><span class="osd-badge"><span>主码流</span><span>3072k</span></span></div>
+                </div>
+                <div class="tile-tools">
+                  <button data-act="snap" title="截图" aria-label="截图"><svg class="ic"><use href="#i-camera"></use></svg></button>
+                  <button data-act="full" title="全屏" aria-label="全屏"><svg class="ic"><use href="#i-maximize"></use></svg></button>
+                  <button data-act="ptz" title="云台" aria-label="云台"><svg class="ic"><use href="#i-move"></use></svg></button>
+                </div>
+              </div>
+              <div class="tile" draggable="true" data-ch="3" data-slot="2" tabindex="0" aria-label="一号仓库 画面">
+                <div class="scene" style="--h:168"></div>
+                <div class="tile-osd">
+                  <div class="osd-top"><div class="osd-name"><i class="dot rec"></i>一号仓库</div><span class="osd-meta">1920×1080</span></div>
+                  <div class="osd-bot"><span class="osd-time" data-clock="3">00:00:00</span><span class="osd-badge"><span>主码流</span><span>2048k</span></span></div>
+                </div>
+                <div class="tile-tools">
+                  <button data-act="snap" title="截图" aria-label="截图"><svg class="ic"><use href="#i-camera"></use></svg></button>
+                  <button data-act="full" title="全屏" aria-label="全屏"><svg class="ic"><use href="#i-maximize"></use></svg></button>
+                </div>
+              </div>
+              <div class="tile" draggable="true" data-ch="4" data-slot="3" tabindex="0" aria-label="收银区 画面">
+                <div class="scene" style="--h:24"></div>
+                <div class="tile-osd">
+                  <div class="osd-top"><div class="osd-name"><i class="dot"></i>收银区</div><span class="osd-meta">1920×1080</span></div>
+                  <div class="osd-bot"><span class="osd-time" data-clock="4">00:00:00</span><span class="osd-badge"><span>主码流</span><span>1536k</span></span></div>
+                </div>
+                <div class="tile-tools">
+                  <button data-act="snap" title="截图" aria-label="截图"><svg class="ic"><use href="#i-camera"></use></svg></button>
+                  <button data-act="full" title="全屏" aria-label="全屏"><svg class="ic"><use href="#i-maximize"></use></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="tiny muted" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
+              <span id="pvStreamState">正在检测流媒体服务…</span>
+              <span style="color:#5C7392">· 视频由 MediaMTX / WebRTC 输出；服务未启动时画面为占位底色</span>
+            </div>
+          </div>
+
+          <div class="side-ptz" id="ptzPanel"></div>
+        </div>
+      </section>
+
+      <!-- ============ 回放 ============ -->
+      <section class="page" id="pg-playback"></section>
+      <!-- ============ 导出 ============ -->
+      <section class="page" id="pg-export"></section>
+      <!-- ============ 设备 ============ -->
+      <section class="page" id="pg-devices"></section>
+      <!-- ============ 存储 ============ -->
+      <section class="page" id="pg-storage"></section>
+      <!-- ============ 报警 ============ -->
+      <section class="page" id="pg-alarms"></section>
+      <!-- ============ 日志 ============ -->
+      <section class="page" id="pg-logs"></section>
+      <!-- ============ 用户 ============ -->
+      <section class="page" id="pg-users"></section>
+      <!-- ============ 网络 ============ -->
+      <section class="page" id="pg-network"></section>
+      <!-- ============ 系统 ============ -->
+      <section class="page" id="pg-system"></section>
+
+      <!-- ============ 架构与部署 ============ -->
+      <section class="page" id="pg-docs">
+        <div class="page-head">
+          <div>
+            <h1><svg class="ic"><use href="#i-book-open"></use></svg>整体架构与部署</h1>
+            <p>面向本地 NAS 的 B/S 架构 NVR：浏览器承担全部交互，NAS 侧完成拉流、录像、索引、转码与分发。本页给出分层架构、模块设计、存储方案、可运行部署配置与开机自启方法。</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-head"><h3><svg class="ic"><use href="#i-layers"></use></svg>一、整体架构</h3>
+            <div class="right"><span class="chip mute">单机 / 单 NAS 部署</span><span class="chip ok">无需客户端</span></div></div>
+          <div class="card-body">
+            <div class="arch">
+              <div class="arch-row">
+                <div class="arch-box"><b><svg class="ic"><use href="#i-globe"></use></svg>接入层</b><span>IP 摄像机 / NVR<br>ONVIF · RTSP</span></div>
+                <div class="arch-box hot"><b><svg class="ic"><use href="#i-video"></use></svg>流媒体层</b><span>MediaMTX + ffmpeg<br>拉流转封装 / 切片 / WebRTC</span></div>
+                <div class="arch-box"><b><svg class="ic"><use href="#i-server"></use></svg>业务层</b><span>Go HTTP / WebSocket<br>通道·录像·回放·导出·报警</span></div>
+                <div class="arch-box"><b><svg class="ic"><use href="#i-database"></use></svg>数据层</b><span>SQLite(WAL) 索引<br>NAS 磁盘池录像 + 快照</span></div>
+                <div class="arch-box"><b><svg class="ic"><use href="#i-network"></use></svg>展现层</b><span>Vue3 SPA<br>PC / 手机浏览器</span></div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:16px">
+              <div>
+                <div class="tiny muted" style="margin-bottom:6px">录制链路（写）</div>
+                <div class="flow tiny mono" style="color:var(--fg-2)"><span class="chip mute">IPC</span>→<span class="chip mute">RTSP 拉流</span>→<span class="chip warn">10 分钟切片</span>→<span class="chip mute">磁盘卷</span>→<span class="chip mute">索引入库</span></div>
+              </div>
+              <div>
+                <div class="tiny muted" style="margin-bottom:6px">预览链路（读）</div>
+                <div class="flow tiny mono" style="color:var(--fg-2)"><span class="chip mute">浏览器</span>→<span class="chip mute">WebRTC / WHEP</span>→<span class="chip warn">MediaMTX</span>→<span class="chip mute">IPC 子码流</span></div>
+              </div>
+              <div>
+                <div class="tiny muted" style="margin-bottom:6px">回放链路（读）</div>
+                <div class="flow tiny mono" style="color:var(--fg-2)"><span class="chip mute">时间轴</span>→<span class="chip mute">索引查询</span>→<span class="chip warn">按需转封装</span>→<span class="chip mute">HTTP 分段流</span></div>
+              </div>
+            </div>
+            <div class="note" style="margin-top:14px"><svg class="ic"><use href="#i-info"></use></svg><span>关键取舍：<b>预览与回放一律不做软解</b>，只做 RTSP→WebRTC / fMP4 转封装，单路内存约 30–45 MB；导出才调用 ffmpeg 转码，避免 NAS 弱 CPU 被拖垮。</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-cpu"></use></svg>二、技术选型</h3></div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>组件</th><th>选型</th><th>理由</th></tr></thead><tbody>
+              <tr><td><b>流媒体引擎</b></td><td class="tiny">MediaMTX 1.9 + ffmpeg 6</td><td class="tiny">Go 单二进制、常驻内存低，原生 RTSP 转 WebRTC / HLS</td></tr>
+              <tr><td><b>后端服务</b></td><td class="tiny">Go 1.22 + chi + WebSocket</td><td class="tiny">协程调度适合百路长连接，交叉编译到 x86/ARM NAS</td></tr>
+              <tr><td><b>数据库</b></td><td class="tiny">SQLite 3（WAL 模式）</td><td class="tiny">零运维、随 NAS 文件存放；写入按天分区表避免锁竞争</td></tr>
+              <tr><td><b>前端</b></td><td class="tiny">Vue 3 + Vite + Pinia</td><td class="tiny">单页应用，路由级懒加载；移动端自适应布局</td></tr>
+              <tr><td><b>视频播放</b></td><td class="tiny">WHEP(WebRTC) / fMP4 MSE</td><td class="tiny">预览追低延迟，回放走 HTTP 分段，兼容 iOS Safari</td></tr>
+              <tr><td><b>部署</b></td><td class="tiny">Docker Compose 或 二进制 + systemd</td><td class="tiny">群晖/威联通优先容器，通用 Linux 用 systemd 托管</td></tr>
+            </tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-database"></use></svg>三、存储与索引</h3></div>
+            <div class="card-body">
+              <div class="code" style="margin-bottom:10px">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-folder"></use></svg>/volume1/nvr_rec</div>
+<pre>/volume1/nvr_rec/
+├─ 2026-12-07/
+│  ├─ CH01/  08-00-00.mp4  08-10-00.mp4 …
+│  └─ CH04/  13-02-11.m4s  13-03-11.m4s …   <i># 事件片段</i>
+├─ 2026-12-06/ …
+└─ index.sqlite                            <i># 片段索引（可重建）</i>
+
+/volume1/nvr_snap/2026-12-07/CH04_142207.jpg
+/volume1/share/export/EX-2041.mp4</pre>
+              </div>
+              <div class="srow"><span>分片时长</span><b>10 分钟 / 片</b></div>
+              <div class="srow"><span>索引表</span><b>rec_20261207(ch, start, end, type)</b></div>
+              <div class="srow"><span>覆盖规则</span><b>占用 ≥90% 时按目录 LRU 删除</b></div>
+              <div class="srow"><span>盘位策略</span><b>按通道轮巡 / 剩余空间优先</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-head"><h3><svg class="ic"><use href="#i-sliders"></use></svg>四、模块设计</h3>
+            <div class="right tiny muted">11 个模块对应左侧导航</div></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:120px">模块</th><th>核心职责</th><th>关键接口</th><th style="width:120px">存储依赖</th></tr></thead><tbody>
+            <tr><td><b>设备接入</b></td><td class="tiny">ONVIF WS-Discovery 发现、RTSP 手填、批量添加、凭据管理、断线重连（指数退避 1→30s）</td><td class="tiny mono">GET /api/devices · POST /api/devices/scan</td><td class="tiny">devices 表</td></tr>
+            <tr><td><b>实时预览</b></td><td class="tiny">分屏上墙、主/子码流切换、PTZ 透传、截图、对讲监听、WebRTC 会话</td><td class="tiny mono">POST /api/preview/:ch/whep</td><td class="tiny">无（内存转发）</td></tr>
+            <tr><td><b>录像策略</b></td><td class="tiny">定时 / 移动侦测 / 报警触发三类计划，预录后录，按通道独立配置</td><td class="tiny mono">PUT /api/record/rules</td><td class="tiny">record_rules 表</td></tr>
+            <tr><td><b>录像回放</b></td><td class="tiny">时间轴片段查询、按时间/通道/类型筛选、变速、单帧步进</td><td class="tiny mono">GET /api/playback/segments</td><td class="tiny">rec_YYYYMMDD</td></tr>
+            <tr><td><b>录像导出</b></td><td class="tiny">任务队列、ffmpeg 转码、进度回显、截图同发、浏览器下载</td><td class="tiny mono">POST /api/exports · WS /ws/tasks</td><td class="tiny">export_tasks 表</td></tr>
+            <tr><td><b>存储管理</b></td><td class="tiny">目录绑定、多盘轮巡、容量检测、自动覆盖、阈值告警</td><td class="tiny mono">GET /api/storage · PUT /api/storage/policy</td><td class="tiny">storage 表 + 磁盘</td></tr>
+            <tr><td><b>报警中心</b></td><td class="tiny">移动侦测/越界/遮挡/硬盘告警，快照落盘，WebSocket 弹窗推送</td><td class="tiny mono">WS /ws/alarms</td><td class="tiny">alarms 表 + 快照目录</td></tr>
+            <tr><td><b>日志中心</b></td><td class="tiny">上下线、录像启停、导出、登录、配置变更；180 天滚动清理</td><td class="tiny mono">GET /api/logs?type=&amp;q=</td><td class="tiny">logs 表</td></tr>
+            <tr><td><b>用户权限</b></td><td class="tiny">账号 / 角色 / 模块级权限矩阵，bcrypt 哈希，会话与登录锁定</td><td class="tiny mono">GET /api/users · PUT /api/roles</td><td class="tiny">users / roles 表</td></tr>
+            <tr><td><b>网络配置</b></td><td class="tiny">监听端口、HTTPS、CORS 白名单、设备网关、拉流并发上限</td><td class="tiny mono">PUT /api/net</td><td class="tiny">config.yaml</td></tr>
+            <tr><td><b>系统设置</b></td><td class="tiny">服务重启、开机自启、NTP 校时、版本与组件健康检查</td><td class="tiny mono">POST /api/sys/restart · GET /api/health</td><td class="tiny">systemd / 容器</td></tr>
+          </tbody></table></div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-hard-drive"></use></svg>五、容量与并发规划</h3></div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>单路码率</th><th>每小时</th><th>每日</th><th>8 路 · 30 天</th></tr></thead><tbody>
+              <tr><td class="num">1024 kbps</td><td class="num">0.45 GB</td><td class="num">10.8 GB</td><td class="num">2.6 TB</td></tr>
+              <tr><td class="num">2048 kbps</td><td class="num">0.90 GB</td><td class="num">21.6 GB</td><td class="num">5.2 TB</td></tr>
+              <tr><td class="num">4096 kbps</td><td class="num">1.80 GB</td><td class="num">43.2 GB</td><td class="num">10.4 TB</td></tr>
+            </tbody></table></div>
+            <div class="card-body tiny muted" style="border-top:1px solid var(--line-soft)">
+              按 H.265 主码流 + 移动侦测补录估算；建议预留 20% 余量。内存经验值：转封装 ≈ 40 MB/路 + 后端常驻 200 MB，8 路约 550 MB。
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-power"></use></svg>六、开机自启矩阵</h3></div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>平台</th><th>方式</th><th>要点</th></tr></thead><tbody>
+              <tr><td><b>群晖 DSM 7</b></td><td class="tiny">Container Manager 项目</td><td class="tiny">compose 里 <span class="mono">restart: unless-stopped</span>，并勾选「开机自动启动」</td></tr>
+              <tr><td><b>威联通 QTS</b></td><td class="tiny">Container Station 应用</td><td class="tiny">应用设置→自动启动；或 <span class="mono">autorun.sh</span> 拉起 compose</td></tr>
+              <tr><td><b>通用 Linux NAS</b></td><td class="tiny">systemd 单元</td><td class="tiny"><span class="mono">systemctl enable --now nvr-web</span></td></tr>
+              <tr><td><b>OpenWrt / 软路由</b></td><td class="tiny">init.d 脚本</td><td class="tiny">procd 守护 + 崩溃重启</td></tr>
+            </tbody></table></div>
+            <div class="card-body tiny muted" style="border-top:1px solid var(--line-soft)">
+              共同前提：容器使用 <span class="mono">network_mode: host</span> 或加入摄像机同网段 macvlan，否则无法直接访问 RTSP 554 端口。
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-head"><h3><svg class="ic"><use href="#i-terminal"></use></svg>七、可运行部署配置</h3>
+            <div class="right tiny muted">复制后按注释替换路径与密码</div></div>
+          <div class="card-body">
+            <div class="pill-tabs" id="codeTabs">
+              <button class="on" data-tab="tab-compose">docker-compose.yml</button>
+              <button data-tab="tab-env">.env</button>
+              <button data-tab="tab-systemd">nvr-web.service</button>
+              <button data-tab="tab-nginx">nginx.conf</button>
+              <button data-tab="tab-verify">连通性校验</button>
+            </div>
+
+            <div id="tab-compose">
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-folder"></use></svg>/volume1/docker/nvr/docker-compose.yml
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre><b>services:</b>
+  nvr:
+    image: ghcr.io/your-org/nvr-nas:2.4.1
+    container_name: nvr
+    restart: unless-stopped          <i># NAS 重启后自动拉起</i>
+    network_mode: host               <i># 直连摄像机网段，免 NAT 打洞</i>
+    environment:
+      TZ: Asia/Shanghai
+      NVR_PORT: "8088"               <i># Web 控制台端口</i>
+      NVR_RTSP_PORT: "8554"          <i># 内部 RTSP 中继</i>
+      NVR_DB: /data/nvr.db
+      NVR_RECORD_ROOT: /record
+      NVR_SNAPSHOT_ROOT: /snapshot
+      NVR_EXPORT_ROOT: /export
+      NVR_MAX_STREAMS: "12"          <i># 同时拉流上限，按内存调整</i>
+      NVR_ADMIN_PASSWORD: ${NVR_ADMIN_PASSWORD:?请在 .env 设置}
+    volumes:
+      - /volume1/docker/nvr/data:/data
+      - /volume1/nvr_rec:/record
+      - /volume1/nvr_snap:/snapshot
+      - /volume1/share/export:/export
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://192.168.1.10:8088/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s</pre>
+              </div>
+            </div>
+
+            <div id="tab-env" hidden>
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"></use></svg>/volume1/docker/nvr/.env
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre><i># 仅 root 可读：chmod 600 .env</i>
+NVR_ADMIN_PASSWORD=ChangeMe_Str0ng!
+
+<i># 外网访问时填写证书邮箱，自动申请 Let's Encrypt</i>
+ACME_EMAIL=you@example.com
+ACME_DOMAIN=nvr.example.com</pre>
+              </div>
+            </div>
+
+            <div id="tab-systemd" hidden>
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-server"></use></svg>/etc/systemd/system/nvr-web.service
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre>[Unit]
+Description=NAS NVR Web Service
+Documentation=http://192.168.1.10:8088
+After=network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nvr
+Group=nvr
+WorkingDirectory=/opt/nvr
+EnvironmentFile=/etc/nvr/config.env
+ExecStart=/opt/nvr/nvr-server serve --config /etc/nvr/config.yaml
+Restart=always
+RestartSec=5s
+LimitNOFILE=65536
+MemoryMax=2G
+OOMScoreAdjust=-500
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/volume1/nvr_rec /volume1/nvr_snap /volume1/share/export /var/lib/nvr
+
+[Install]
+WantedBy=multi-user.target</pre>
+              </div>
+              <div class="code" style="margin-top:10px">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-terminal"></use></svg>安装并启用
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre>sudo useradd -r -s /usr/sbin/nologin nvr
+sudo mkdir -p /opt/nvr /etc/nvr /var/lib/nvr
+sudo cp nvr-server /opt/nvr/ &amp;&amp; sudo chmod +x /opt/nvr/nvr-server
+sudo cp config.yaml /etc/nvr/ &amp;&amp; sudo cp nvr-web.service /etc/systemd/system/
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now nvr-web     <i># enable 即开机自启</i>
+sudo systemctl status nvr-web --no-pager</pre>
+              </div>
+            </div>
+
+            <div id="tab-nginx" hidden>
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-network"></use></svg>/etc/nginx/conf.d/nvr.conf
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre>server {
+    listen 443 ssl http2;
+    server_name nvr.example.com;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 0;
+
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header X-Content-Type-Options nosniff always;
+
+    location / {                       <i># Web 控制台 + REST</i>
+        proxy_pass http://192.168.1.10:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        "upgrade";
+        proxy_read_timeout 3600s;      <i># 长连接录像推流</i>
+        proxy_buffering off;
+    }
+
+    location /whep/ {                  <i># MediaMTX WebRTC 出流</i>
+        proxy_pass http://192.168.1.10:8889/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_buffering off;
+    }
+
+    location /api/ {                   <i># 仅内网可写，外网只读预览</i>
+        limit_except GET POST { deny all; }
+        proxy_pass http://192.168.1.10:8088;
+    }
+}</pre>
+              </div>
+            </div>
+
+            <div id="tab-verify" hidden>
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-terminal"></use></svg>部署前校验（在 NAS SSH 中执行）
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre><b># 1) 摄像机 RTSP 是否可达（不解码，仅取流信息）</b>
+ffprobe -v error -rtsp_transport tcp -select_streams v:0 \
+  -show_entries stream=codec_name,width,height,avg_frame_rate \
+  -of default=nw=1 \
+  "rtsp://admin:pass@192.168.1.64:554/Streaming/Channels/101"
+
+<b># 2) ONVIF 局域网发现（pip install WSDiscovery）</b>
+python3 - &lt;&lt;'PY'
+from wsdiscovery.discovery import ThreadedWSDiscovery as D
+d = D(); d.start()
+for s in d.searchServices(types="dn:NetworkVideoTransmitter"):
+    print([x for x in s.getXAddrs()])
+d.stop()
+PY
+
+<b># 3) 转封装切片录制（-c copy 不重编码，CPU 占用最低）</b>
+ffmpeg -hide_banner -rtsp_transport tcp -i "$RTSP" -c copy \
+  -f segment -segment_time 600 -reset_timestamps 1 -strftime 1 \
+  "/volume1/nvr_rec/$(date +%F)/CH01/%H%M%S.mp4"
+
+<b># 4) 服务健康检查</b>
+curl -s http://192.168.1.10:8088/api/health | jq .
+<i># {"status":"ok","streams":7,"db":"ok","disk_free_gb":9126}</i></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3><svg class="ic"><use href="#i-check"></use></svg>八、部署步骤</h3>
+            <div class="right"><span class="chip ok">约 15 分钟</span></div></div>
+          <div class="card-body">
+            <div class="steps">
+              <div class="step"><span class="step-n">1</span><div class="step-b"><b>准备存储目录</b>
+                <p>在 NAS 上创建 <span class="mono">/volume1/nvr_rec</span>（录像）、<span class="mono">/volume1/nvr_snap</span>（快照）、<span class="mono">/volume1/share/export</span>（导出）三个共享文件夹，并把 <span class="mono">nvr_rec</span> 设为仅系统账号可读写。</p></div></div>
+              <div class="step"><span class="step-n">2</span><div class="step-b"><b>固定 NAS 内网 IP</b>
+                <p>在路由器为 NAS 绑定静态 DHCP 地址（如 192.168.1.10），避免重启后通道断连；确认 NAS 与摄像机在同一二层网段。</p></div></div>
+              <div class="step"><span class="step-n">3</span><div class="step-b"><b>部署服务</b>
+                <p>群晖：Container Manager → 项目 → 新建，指向 <span class="mono">/volume1/docker/nvr</span> 的 compose 文件并启动。通用 Linux：解压二进制后按第七节 systemd 单元安装。</p></div></div>
+              <div class="step"><span class="step-n">4</span><div class="step-b"><b>首次初始化</b>
+                <p>浏览器访问 <span class="mono">http://NAS_IP:8088</span>，用 <span class="mono">.env</span> 中的管理员密码登录，系统自动创建 SQLite 库与索引表。</p></div></div>
+              <div class="step"><span class="step-n">5</span><div class="step-b"><b>接入设备</b>
+                <p>设备管理 → 局域网搜索，勾选发现的 IPC 批量添加；不支持的私有机型改用手动 RTSP。随后在通道配置里设定码流、OSD 与移动侦测。</p></div></div>
+              <div class="step"><span class="step-n">6</span><div class="step-b"><b>配置录像与存储</b>
+                <p>存储管理绑定录像目录、启用自动覆盖（阈值 90%）与多盘轮巡；为每路通道选择定时 / 移动侦测 / 报警录像计划。</p></div></div>
+              <div class="step"><span class="step-n">7</span><div class="step-b"><b>开启开机自启</b>
+                <p>容器方式依赖 <span class="mono">restart: unless-stopped</span> + NAS 开机启动项；二进制方式执行 <span class="mono">systemctl enable nvr-web</span>。重启 NAS 验证通道自动恢复拉流。</p></div></div>
+              <div class="step"><span class="step-n">8</span><div class="step-b"><b>外网安全访问（可选）</b>
+                <p>路由器只映射 443/8443 到 NAS 反向代理，启用 HTTPS 证书与登录锁定；<b>切勿</b>直接暴露 RTSP 554 或数据库端口。</p></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="note warn" style="margin-top:14px"><svg class="ic"><use href="#i-alert-triangle"></use></svg><span>本页配置为可运行模板：镜像名 <span class="mono">ghcr.io/your-org/nvr-nas</span> 需替换为你实际构建的镜像；端口、目录与密码请按现场环境调整后再上线。</span></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>@@DATA@@</script>
+<script>@@APP@@</script>
+<script>
+/* 代码块复制 + 文档页签 */
+document.addEventListener('click', function (e) {
+  var copyBtn = e.target.closest('[data-copy]');
+  if (copyBtn) {
+    var box = copyBtn.closest('.code');
+    var pre = box ? box.querySelector('pre') : null;
+    if (pre) {
+      var text = pre.innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('配置已复制到剪贴板'); }, function () { toast('复制失败，请手动选择文本', 'err'); });
+      } else {
+        toast('当前浏览器不支持剪贴板写入，请手动选择文本', 'warn');
+      }
+    }
+    return;
+  }
+  var tab = e.target.closest('[data-tab]');
+  if (tab) {
+    var ids = ['tab-compose', 'tab-env', 'tab-systemd', 'tab-nginx', 'tab-verify'];
+    ids.forEach(function (id) {
+      var pane = document.getElementById(id);
+      if (pane) pane.hidden = (id !== tab.dataset.tab);
+    });
+    var tabs = document.querySelectorAll('#codeTabs button');
+    for (var i = 0; i < tabs.length; i++) { tabs[i].classList.toggle('on', tabs[i] === tab); }
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+[Unit]
+Description=NAS NVR Server (Go)
+Documentation=file:///opt/nvrserver/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nvr
+Group=nvr
+WorkingDirectory=/opt/nvrserver/backend
+ExecStart=/opt/nvrserver/backend/bin/nvr-server-linux-amd64 -config config.linux.yaml
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+# ffmpeg / mediamtx 是子进程，需要正常 fork
+KillMode=mixed
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

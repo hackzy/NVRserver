@@ -1,0 +1,50 @@
+# NAS NVR 默认配置（示例）
+# 复制为 config.yaml 后按自己的环境修改；相对路径以本文件所在目录为基准。
+
+db_path: ./data/nvr.db
+web_root: ..
+third_party: third_party
+
+server:
+  listen: :8088
+  base_url: http://127.0.0.1:8088
+  cors_origins: []
+  tls_cert: ""
+  tls_key: ""
+  trust_proxy: true
+
+auth:
+  # 仅首次创建数据库时生效，登录后请立即修改
+  admin_password: ChangeMe_Str0ng!
+  session_hours: 12
+  max_fail: 5
+  lock_minutes: 10
+
+storage:
+  # 单目录部署用 record_root；需要多块硬盘时可改用 record_roots 数组
+  record_root: ./data/record
+  snapshot_root: ./data/snap
+  export_root: ./data/export
+  segment_minutes: 10
+  overwrite_percent: 90
+  # 默认只按保留天数清理；确认录像目录无误后再开启循环覆盖
+  overwrite_enabled: false
+  keep_days: 7
+  min_free_gb: 10
+
+media:
+  # 留空时优先使用 third_party 内置程序，其次使用系统 PATH
+  ffmpeg: ""
+  ffprobe: ""
+  max_streams: 12
+  mediamtx_api: http://127.0.0.1:9997
+  whep_base: http://127.0.0.1:8889
+  # 首次启动是否创建演示通道；正式使用请保持 false
+  demo: false
+  record_enabled: true
+  mediamtx_bin: ""
+  mediamtx_autostart: true
+  rtsp_listen: :8554
+  auto_fetch_deps: true
+  transcode_hevc: true
+  preview_transcode: true

@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NAS NVR · 网页版录像管理系统</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5.2.10/index.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/noto-sans-sc@5.2.10/index.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5.2.8/index.css" rel="stylesheet">
+<style>*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#090B0E; --bg-2:#0C1014; --panel:#11161B; --panel-2:#151B21; --panel-3:#1A222A;
+  --line:#222B33; --line-soft:#1A2127;
+  --fg:#E8EDF1; --fg-2:#9DABB6; --fg-3:#68757F;
+  --accent:#FFC24B; --accent-soft:rgba(255,194,75,.12); --accent-ink:#241A04;
+  --ok:#35D0A0; --ok-soft:rgba(53,208,160,.12);
+  --danger:#FF5A5F; --danger-soft:rgba(255,90,95,.12);
+  --info:#7FA6D9;
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --rail:230px; --top:58px;
+  --font-ui:"Space Grotesk Variable","Noto Sans SC Variable","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:"JetBrains Mono Variable","SFMono-Regular",Menlo,Consolas,monospace;
+  --shadow:0 20px 44px -28px rgba(0,0,0,.95);
+}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--font-ui);
+  font-size:13px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums; overflow:hidden;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4,p{margin:0}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(255,194,75,.3)}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:-3px}
+
+/* ---------- shell ---------- */
+.app{display:flex;flex-direction:column;height:100dvh;min-height:0}
+.top{
+  height:var(--top);flex:none;display:flex;align-items:center;gap:14px;
+  padding:0 16px;background:linear-gradient(180deg,#0E1318,#0B0F13);
+  border-bottom:1px solid var(--line);position:relative;z-index:30;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{
+  width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(150deg,#FFD782,#E39A1F);color:#1C1302;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
+}
+.brand-mark svg{width:17px;height:17px;stroke-width:2}
+.brand-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-txt b{font-size:13.5px;letter-spacing:.01em;font-weight:650;white-space:nowrap}
+.brand-txt span{font-size:10px;color:var(--fg-3);font-family:var(--font-mono);letter-spacing:.06em}
+.top-div{width:1px;height:24px;background:var(--line)}
+.top-stats{display:flex;align-items:center;gap:6px;overflow:hidden}
+.tstat{
+  display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:99px;
+  background:#0F151A;border:1px solid var(--line-soft);font-size:11.5px;color:var(--fg-2);white-space:nowrap;
+}
+.tstat b{color:var(--fg);font-weight:600;font-family:var(--font-mono);font-size:11.5px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;margin-right:4px}
+.clock b{font-family:var(--font-mono);font-size:14px;letter-spacing:.02em;font-weight:500}
+.clock span{font-size:10px;color:var(--fg-3);font-family:var(--font-mono)}
+.iconbtn{
+  width:32px;height:32px;border-radius:var(--r-sm);border:1px solid var(--line);
+  background:#131A20;color:var(--fg-2);display:grid;place-items:center;cursor:pointer;position:relative;
+  transition:.15s;
+}
+.iconbtn:hover{color:var(--fg);border-color:#2C3742;background:#182129}
+.iconbtn .cnt{
+  position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;
+  background:var(--danger);color:#fff;font-size:9.5px;font-weight:700;display:grid;place-items:center;
+  border:2px solid #0C1014;
+}
+.user{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:99px;border:1px solid var(--line);background:#131A20;cursor:pointer}
+.avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(140deg,#3C4B58,#222C35);display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#D6E2EC}
+.user-txt{display:flex;flex-direction:column;line-height:1.2}
+.user-txt b{font-size:11.5px;font-weight:600}
+.user-txt span{font-size:9.5px;color:var(--fg-3)}
+
+.body{display:flex;flex:1;min-height:0}
+
+/* ---------- rail ---------- */
+.rail{
+  width:var(--rail);flex:none;background:#0B0F13;border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:12px 10px;gap:2px;overflow-y:auto;
+}
+.rail-group{font-size:9.5px;letter-spacing:.14em;color:#4F5B64;padding:12px 10px 6px;text-transform:uppercase;font-weight:600}
+.rail-group:first-child{padding-top:2px}
+.nav{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;border:1px solid transparent;
+  background:none;color:var(--fg-2);cursor:pointer;text-align:left;width:100%;font-size:12.5px;
+  transition:background .14s,color .14s;position:relative;
+}
+.nav:hover{background:#131A21;color:var(--fg)}
+.nav .ic{width:16px;height:16px;color:#6C7A85;transition:.14s}
+.nav.active{background:linear-gradient(90deg,rgba(255,194,75,.14),rgba(255,194,75,.03));color:#FFE0A6;border-color:rgba(255,194,75,.24)}
+.nav.active .ic{color:var(--accent)}
+.nav.active::before{content:"";position:absolute;left:-10px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--accent)}
+.nav .tag{margin-left:auto;font-family:var(--font-mono);font-size:10px;padding:1px 5px;border-radius:4px;background:#1C242C;color:var(--fg-3)}
+.nav .tag.hot{background:var(--danger-soft);color:#FF8A8E}
+.rail-foot{margin-top:auto;padding:10px;border-top:1px solid var(--line-soft);font-size:10.5px;color:#4F5B64;line-height:1.7;font-family:var(--font-mono)}
+.rail-foot b{color:var(--fg-2);font-weight:500}
+
+/* ---------- main ---------- */
+.main{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;background:
+  radial-gradient(1200px 500px at 85% -10%,rgba(255,194,75,.045),transparent 70%),var(--bg);}
+.page{display:none;padding:18px 20px 40px;max-width:1600px;margin:0 auto}
+.page.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.page-head h1{font-size:19px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+.page-head h1 .ic{width:18px;height:18px;color:var(--accent)}
+.page-head p{color:var(--fg-3);font-size:11.5px;margin-top:4px;max-width:62ch;line-height:1.6}
+.head-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- controls ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;
+  border:1px solid var(--line);background:#141B22;color:var(--fg);cursor:pointer;
+  font-size:12px;font-weight:500;white-space:nowrap;transition:.14s;
+}
+.btn:hover{background:#1A232C;border-color:#2E3A45}
+.btn:active{transform:translateY(1px)}
+.btn .ic{width:14px;height:14px}
+.btn-primary{background:linear-gradient(180deg,#FFD070,#F0AE39);border-color:#E9A62F;color:#221803;font-weight:600}
+.btn-primary:hover{background:linear-gradient(180deg,#FFDC8C,#F5B94A)}
+.btn-ghost{background:transparent}
+.btn-ghost:hover{background:#151C23}
+.btn-danger{color:#FF8A8E;border-color:rgba(255,90,95,.32);background:rgba(255,90,95,.08)}
+.btn-danger:hover{background:rgba(255,90,95,.16)}
+.btn[disabled]{opacity:.4;cursor:not-allowed;transform:none}
+.btn-sm{padding:5px 9px;font-size:11px;border-radius:6px}
+.seg{display:inline-flex;background:#0E1419;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.seg button{
+  border:0;background:none;color:var(--fg-3);padding:5px 10px;border-radius:6px;cursor:pointer;
+  font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:5px;transition:.14s;
+}
+.seg button:hover{color:var(--fg)}
+.seg button.on{background:#222C36;color:var(--fg);box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+.seg button.on .ic{color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:11px;color:var(--fg-3);letter-spacing:.02em;font-weight:500}
+.field .hint{font-size:10.5px;color:#5B6873;line-height:1.55}
+.input,.select{
+  background:#0C1217;border:1px solid var(--line);border-radius:7px;padding:7px 10px;
+  color:var(--fg);font-size:12px;outline:none;transition:.14s;width:100%;min-width:0;
+}
+.input:focus,.select:focus{border-color:rgba(255,194,75,.5);box-shadow:0 0 0 3px rgba(255,194,75,.08)}
+.select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#6C7A85 50%),linear-gradient(135deg,#6C7A85 50%,transparent 50%);
+  background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+.input.mono{font-family:var(--font-mono);font-size:11.5px}
+.switch{
+  width:34px;height:19px;border-radius:99px;background:#232D36;border:1px solid #2C3742;
+  position:relative;cursor:pointer;padding:0;flex:none;transition:.18s;
+}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#8B99A4;transition:.18s}
+.switch[aria-checked="true"]{background:rgba(255,194,75,.22);border-color:rgba(255,194,75,.55)}
+.switch[aria-checked="true"]::after{left:17px;background:var(--accent)}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;
+  font-size:10.5px;font-weight:500;background:#1A222A;color:var(--fg-2);border:1px solid transparent;white-space:nowrap;
+}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--accent-soft);color:var(--accent)}
+.chip.bad{background:var(--danger-soft);color:#FF8589}
+.chip.mute{background:#161D24;color:var(--fg-3);border-color:var(--line-soft)}
+.chip.blue{background:rgba(127,166,217,.12);color:var(--info)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 0 3px rgba(53,208,160,.14)}
+.dot.off{background:#5A6771;box-shadow:none}
+.dot.rec{background:var(--danger);box-shadow:0 0 0 3px rgba(255,90,95,.16);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ---------- cards / layout utilities ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line-soft)}
+.card-head h3{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+.card-head h3 .ic{width:14px;height:14px;color:var(--fg-3)}
+.card-head .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.card-body{padding:14px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.muted{color:var(--fg-3)}
+.mono{font-family:var(--font-mono)}
+.tiny{font-size:10.5px}
+.nowrap{white-space:nowrap}
+
+/* ---------- top-up metering ---------- */
+.meter{height:4px;border-radius:99px;background:#202A33;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#E39A1F,#FFD782)}
+.meter.ok i{background:linear-gradient(90deg,#289A76,#35D0A0)}
+.meter.bad i{background:linear-gradient(90deg,#C13A3E,#FF5A5F)}
+
+/* ---------- preview ---------- */
+.preview-wrap{display:grid;grid-template-columns:210px minmax(0,1fr) 244px;gap:12px;align-items:start}
+.chan-list{max-height:calc(100dvh - 210px);overflow:auto}
+.chan{
+  display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;
+  border:1px solid transparent;transition:.14s;
+}
+.chan:hover{background:#151D24}
+.chan.on{background:rgba(255,194,75,.07);border-color:rgba(255,194,75,.2)}
+.chan-idx{font-family:var(--font-mono);font-size:9.5px;color:#596670;width:14px}
+.chan-txt{min-width:0;line-height:1.3}
+.chan-txt b{display:block;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chan-txt span{font-size:9.5px;color:var(--fg-3);font-family:var(--font-mono)}
+.chan .dot{margin-left:auto}
+
+.view-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.view-bar .grow{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid-view{
+  display:grid;gap:5px;background:#050709;border:1px solid var(--line);border-radius:var(--r);
+  padding:5px;aspect-ratio:16/9;width:100%;
+}
+.tile{position:relative;overflow:hidden;border-radius:4px;background:#080B0E;border:1px solid #1A222A;cursor:grab;min-height:0}
+.tile.dragging{opacity:.45;outline:1px dashed var(--accent)}
+.tile.over{outline:2px solid var(--accent);outline-offset:-2px}
+.scene{position:absolute;inset:0;
+  background:
+    radial-gradient(80% 60% at 22% 18%,hsl(var(--h) 42% 24%),transparent 65%),
+    radial-gradient(70% 70% at 82% 78%,hsl(calc(var(--h) + 28) 38% 20%),transparent 70%),
+    linear-gradient(160deg,#0B1014,#070A0D);
+}
+.scene::after{
+  content:"";position:absolute;inset:0;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 1px,transparent 1px 4px);
+  opacity:.55;mix-blend-mode:overlay;
+}
+.scene::before{
+  content:"";position:absolute;inset:-30%;
+  background:radial-gradient(closest-side,rgba(255,255,255,.13),transparent 70%);
+  animation:drift 14s linear infinite;
+}
+@keyframes drift{0%{transform:translate(-18%,8%) scale(1)}50%{transform:translate(14%,-6%) scale(1.15)}100%{transform:translate(-18%,8%) scale(1)}}
+.tile-osd{position:absolute;inset:0;z-index:2;pointer-events:none;padding:8px 9px;display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(4,7,10,.55),transparent 26%,transparent 72%,rgba(4,7,10,.66))}
+.osd-top{display:flex;align-items:flex-start;gap:6px}
+.osd-name{font-size:11.5px;font-weight:600;letter-spacing:.01em;text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:6px}
+.osd-meta{margin-left:auto;font-family:var(--font-mono);font-size:9px;color:#C3D0DA;background:rgba(6,10,14,.6);padding:1px 5px;border-radius:3px;letter-spacing:.02em}
+.osd-bot{display:flex;align-items:flex-end;gap:8px}
+.osd-time{font-family:var(--font-mono);font-size:10px;color:#DDE7EE;text-shadow:0 1px 3px #000;letter-spacing:.02em}
+.osd-badge{margin-left:auto;display:flex;gap:4px}
+.osd-badge span{font-size:8.5px;font-family:var(--font-mono);padding:1px 4px;border-radius:2px;background:rgba(6,10,14,.62);color:#AEBCC6;letter-spacing:.03em}
+.tile-tools{
+  position:absolute;top:6px;right:6px;z-index:3;display:flex;gap:3px;opacity:0;transition:.15s;
+}
+.tile:hover .tile-tools,.tile:focus-within .tile-tools{opacity:1}
+.tile-tools button{
+  width:24px;height:22px;border-radius:4px;border:1px solid #2A343E;background:rgba(9,13,17,.86);
+  color:#C6D3DC;display:grid;place-items:center;cursor:pointer;padding:0;
+}
+.tile-tools button:hover{color:var(--accent);border-color:rgba(255,194,75,.5)}
+.tile-tools .ic{width:12px;height:12px}
+.tile.offline .scene{filter:grayscale(1) brightness(.4)}
+.tile-empty{display:grid;place-items:center;color:#3E4A54;border-style:dashed;background:#080B0E;font-size:11px;cursor:default}
+.tile-empty .ic{width:20px;height:20px;margin:0 auto 6px;display:block;stroke-width:1.2}
+.tile-full{position:fixed;inset:0;z-index:90;background:#04060a;display:flex;flex-direction:column}
+.tile-full .grid-view{aspect-ratio:auto;flex:1;min-height:0;border:0;border-radius:0;padding:0}
+.grid-1 .tile{border-radius:0}
+
+/* PTZ */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.panel-t{font-size:11px;letter-spacing:.06em;color:var(--fg-3);padding:9px 12px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:6px}
+.panel-t .ic{width:13px;height:13px}
+.panel-b{padding:12px}
+.ptz{position:relative;width:100%;aspect-ratio:1.15;max-width:200px;margin:0 auto 10px}
+.ptz button{
+  position:absolute;width:33%;height:33%;border-radius:9px;border:1px solid #263039;background:#131A21;
+  color:var(--fg-2);display:grid;place-items:center;cursor:pointer;padding:0;transition:.12s;
+}
+.ptz button:hover{background:#1D2731;color:var(--accent);border-color:rgba(255,194,75,.4)}
+.ptz button:active{background:rgba(255,194,75,.16);color:var(--accent)}
+.ptz button .ic{width:14px;height:14px}
+.ptz .p-up{left:33.5%;top:0}
+.ptz .p-dn{left:33.5%;bottom:0}
+.ptz .p-lf{left:0;top:33.5%}
+.ptz .p-rt{right:0;top:33.5%}
+.ptz .p-ul{left:0;top:0}.ptz .p-ur{right:0;top:0}.ptz .p-dl{left:0;bottom:0}.ptz .p-dr{right:0;bottom:0}
+.ptz .p-ul,.ptz .p-ur,.ptz .p-dl,.ptz .p-dr{opacity:.55;border-radius:7px}
+.ptz .p-ul:hover,.ptz .p-ur:hover,.ptz .p-dl:hover,.ptz .p-dr:hover{opacity:1}
+.ptz .p-home{
+  left:33.5%;top:33.5%;border-radius:50%;width:33%;height:33%;background:#0E151B;
+  border-color:#2A343E;font-size:9.5px;letter-spacing:.04em;color:var(--fg-3);
+}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+.presets button{border:1px solid var(--line);background:#111820;color:var(--fg-2);border-radius:6px;padding:5px 0;font-size:10.5px;cursor:pointer;font-family:var(--font-mono)}
+.presets button:hover{border-color:rgba(255,194,75,.4);color:var(--accent)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:11.5px}
+.srow:last-child{border-bottom:0}
+.srow span{color:var(--fg-2)}
+.srow b{font-family:var(--font-mono);font-size:10.5px;color:var(--fg);font-weight:500}
+.range{width:100%;appearance:none;height:3px;border-radius:99px;background:#232D36;outline:none}
+.range::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:var(--accent);border:2px solid #0F1419;cursor:pointer}
+.range::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid #0F1419;cursor:pointer}
+
+/* ---------- tables ---------- */
+.tbl-wrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:640px}
+.tbl thead th{
+  text-align:left;font-size:10.5px;letter-spacing:.05em;color:#6B7883;font-weight:600;
+  padding:9px 12px;border-bottom:1px solid var(--line);background:#0E141A;white-space:nowrap;
+}
+.tbl tbody td{padding:9px 12px;border-bottom:1px solid var(--line-soft);color:var(--fg-2);vertical-align:middle}
+.tbl tbody tr:hover td{background:#131A21}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl b{color:var(--fg);font-weight:550}
+.tbl .num{font-family:var(--font-mono);font-size:11px}
+.tbl .acts{display:flex;gap:5px;justify-content:flex-end}
+
+/* ---------- playback ---------- */
+.pb-shell{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:12px;align-items:start}
+.player{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#05080B}
+.player .scene{--h:205}
+.pb-osd{position:absolute;inset:0;z-index:2;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(4,7,10,.5),transparent 32%,transparent 74%,rgba(4,7,10,.7));pointer-events:none}
+.pb-clock{font-family:var(--font-mono);font-size:26px;letter-spacing:.02em;text-shadow:0 2px 8px #000;color:#EAF2F8}
+.pb-sub{font-family:var(--font-mono);font-size:10.5px;color:#A9B8C3;display:flex;gap:10px;margin-top:2px}
+.pb-corner{position:absolute;right:14px;top:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.pb-controls{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);background:#0D1318;flex-wrap:wrap;margin-top:-1px}
+.pb-controls .grow{margin-left:auto;display:flex;align-items:center;gap:6px}
+.tl{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px 12px;position:relative}
+.tl-legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:10.5px;color:var(--fg-3)}
+.tl-legend i{width:14px;height:5px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:0}
+.tl-ruler{position:relative;height:16px;margin-left:52px;border-bottom:1px solid var(--line-soft)}
+.tl-ruler span{position:absolute;top:0;font-family:var(--font-mono);font-size:9px;color:#5C6873;transform:translateX(-50%)}
+.tl-ruler span::after{content:"";position:absolute;left:50%;top:13px;width:1px;height:4px;background:#2B353E}
+.tl-rows{position:relative;margin-left:52px;margin-top:4px}
+.tl-row{position:relative;height:26px;border-radius:4px;background:
+  repeating-linear-gradient(90deg,#0E141A 0 1px,transparent 1px calc(100%/24));
+  border:1px solid var(--line-soft);margin-bottom:5px;cursor:crosshair}
+.tl-row-label{position:absolute;left:-52px;top:0;width:48px;height:26px;display:flex;align-items:center;
+  font-size:9.5px;color:#5C6873;justify-content:flex-end;padding-right:6px;letter-spacing:.02em}
+.tseg{position:absolute;top:3px;height:20px;border-radius:3px;border:0;padding:0;cursor:pointer;transition:filter .12s}
+.tseg:hover{filter:brightness(1.45)}
+.tseg-cont{background:linear-gradient(180deg,#3A4B59,#2C3A46)}
+.tseg-motion{background:linear-gradient(180deg,#F0B64A,#D9972C)}
+.tseg-alarm{background:linear-gradient(180deg,#FF6B70,#E04247)}
+.tl-playhead{position:absolute;top:24px;bottom:8px;left:64px;right:12px;pointer-events:none;z-index:4}
+.tl-playhead i{position:absolute;top:0;bottom:0;width:1px;background:var(--accent);left:calc(var(--p) * 100%);box-shadow:0 0 8px rgba(255,194,75,.5)}
+.tl-playhead i::before{content:"";position:absolute;top:-6px;left:-4px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid var(--accent)}
+.tl-now{position:absolute;bottom:-2px;left:calc(var(--p) * 100%);transform:translateX(-50%);background:var(--accent);color:#241A04;font-family:var(--font-mono);
+  font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600;white-space:nowrap}
+.tl-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#5A6771;background:#0C1217;border-radius:4px}
+
+/* ---------- misc widgets ---------- */
+.kpi{display:flex;flex-direction:column;gap:6px;padding:13px 14px}
+.kpi .k-label{font-size:10.5px;color:var(--fg-3);display:flex;align-items:center;gap:5px}
+.kpi .k-val{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.1;font-family:var(--font-mono)}
+.kpi .k-val small{font-size:11px;color:var(--fg-3);font-weight:400;margin-left:3px;font-family:var(--font-ui)}
+.kpi .k-sub{font-size:10.5px;color:var(--fg-3)}
+.disk{padding:13px 14px;display:flex;flex-direction:column;gap:9px}
+.disk-top{display:flex;align-items:center;gap:8px}
+.disk-top b{font-size:12px;font-weight:550}
+.disk-top .ic{width:15px;height:15px;color:var(--fg-3)}
+.disk-bar{height:7px;border-radius:99px;background:#1D262E;overflow:hidden;display:flex}
+.disk-bar i{height:100%}
+.disk-legend{display:flex;justify-content:space-between;font-size:10.5px;color:var(--fg-3);font-family:var(--font-mono)}
+.empty{padding:32px 16px;text-align:center;color:var(--fg-3);font-size:12px}
+.empty .ic{width:24px;height:24px;stroke-width:1.2;margin-bottom:8px;display:block;margin-inline:auto;color:#4B5762}
+.code{background:#080C10;border:1px solid #1B242C;border-radius:8px;overflow:hidden}
+.code-t{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#0E141A;border-bottom:1px solid #1B242C;
+  font-family:var(--font-mono);font-size:10.5px;color:var(--fg-3)}
+.code-t .right{margin-left:auto;display:flex;gap:4px}
+.code pre{margin:0;padding:12px 14px;overflow:auto;font-family:var(--font-mono);font-size:11px;line-height:1.75;color:#B9C8D4;max-height:420px}
+.code pre b{color:#FFC24B;font-weight:500}
+.code pre i{color:#7E8F9B;font-style:normal}
+.arch{display:grid;gap:10px}
+.arch-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.arch-box{
+  flex:1 1 150px;min-width:132px;border:1px solid var(--line);border-radius:9px;padding:10px 11px;background:#0F151B;
+  display:flex;flex-direction:column;gap:5px;
+}
+.arch-box.hot{border-color:rgba(255,194,75,.36);background:linear-gradient(160deg,rgba(255,194,75,.1),#0F151B)}
+.arch-box b{font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.arch-box b .ic{width:13px;height:13px;color:var(--accent)}
+.arch-box span{font-size:10px;color:var(--fg-3);line-height:1.55;font-family:var(--font-mono)}
+.arch-arrow{display:grid;place-items:center;color:#3C4852}
+.arch-arrow .ic{width:15px;height:15px}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:0}
+.step{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line-soft)}
+.step:last-child{border-bottom:0}
+.step-n{width:21px;height:21px;border-radius:50%;background:#1A222A;border:1px solid var(--line);display:grid;place-items:center;
+  font-family:var(--font-mono);font-size:10px;color:var(--accent);flex:none;margin-top:1px}
+.step-b{min-width:0}
+.step-b b{font-size:12px;font-weight:600;display:block;margin-bottom:3px}
+.step-b p{font-size:11.5px;color:var(--fg-3);line-height:1.65}
+.pill-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill-tabs button{border:1px solid var(--line);background:#0F161C;color:var(--fg-2);border-radius:99px;padding:5px 12px;font-size:11.5px;cursor:pointer}
+.pill-tabs button.on{background:rgba(255,194,75,.14);border-color:rgba(255,194,75,.4);color:#FFD98B}
+
+/* alarms */
+.alarm-card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.alarm-shot{aspect-ratio:16/9;position:relative;background:#070B0F;overflow:hidden}
+.alarm-shot .scene{--h:18}
+.alarm-shot .stamp{position:absolute;left:7px;bottom:6px;font-family:var(--font-mono);font-size:9px;color:#D9E4EC;text-shadow:0 1px 2px #000;z-index:2}
+.alarm-shot .tp{position:absolute;right:6px;top:6px;z-index:2}
+.alarm-b{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.alarm-b b{font-size:12px;font-weight:600}
+.alarm-b .meta{font-size:10.5px;color:var(--fg-3);display:flex;gap:8px;font-family:var(--font-mono)}
+
+/* toast + modal */
+.toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.toast{
+  display:flex;align-items:flex-start;gap:9px;background:#121A21;border:1px solid #2A3540;border-left:2px solid var(--ok);
+  border-radius:8px;padding:10px 13px;font-size:12px;color:var(--fg);box-shadow:0 16px 40px -18px #000;
+  min-width:220px;max-width:340px;animation:tin .2s ease;
+}
+.toast.err{border-left-color:var(--danger)}
+.toast.warn{border-left-color:var(--accent)}
+.toast .ic{width:15px;height:15px;color:var(--ok);margin-top:1px}
+.toast.err .ic{color:var(--danger)}
+.toast.warn .ic{color:var(--accent)}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.overlay{position:fixed;inset:0;background:rgba(3,6,9,.72);backdrop-filter:blur(3px);z-index:150;display:grid;place-items:center;padding:20px}
+.modal{width:min(520px,100%);background:var(--panel);border:1px solid #2A3540;border-radius:var(--r-lg);box-shadow:0 40px 80px -30px #000;overflow:hidden;animation:fade .18s}
+.modal.wide{width:min(720px,100%)}
+.modal-h{padding:13px 16px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:9px}
+.modal-h b{font-size:13px}
+.modal-h .ic{width:16px;height:16px;color:var(--accent)}
+.modal-h .iconbtn{margin-left:auto;width:26px;height:26px;border:0;background:none}
+.modal-b{padding:16px;max-height:64vh;overflow:auto}
+.modal-f{padding:11px 16px;border-top:1px solid var(--line-soft);display:flex;gap:8px;justify-content:flex-end;background:#0E1419}
+.alarm-dialog{border-left:3px solid var(--danger)}
+.alarm-dialog .modal-h .ic{color:#FF8589}
+
+/* matrix */
+.matrix{font-size:11.5px;min-width:520px}
+.matrix th,.matrix td{padding:7px 10px;border-bottom:1px solid var(--line-soft);text-align:center}
+.matrix th:first-child,.matrix td:first-child{text-align:left;color:var(--fg-2)}
+.matrix thead th{color:#6B7883;font-size:10.5px;font-weight:600;background:#0E141A}
+.matrix .perm{width:22px;height:22px;border-radius:5px;border:1px solid #2A3540;background:#0F161C;color:#55636E;display:inline-grid;place-items:center;cursor:pointer}
+.matrix .perm.on{background:rgba(255,194,75,.16);border-color:rgba(255,194,75,.45);color:var(--accent)}
+.matrix .perm .ic{width:12px;height:12px}
+
+/* search results */
+.disco{display:flex;flex-direction:column;gap:6px}
+.disco-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#0F161C}
+.disco-item b{font-size:12px;font-weight:550}
+.disco-item .meta{font-size:10px;color:var(--fg-3);font-family:var(--font-mono)}
+.disco-item .btn{margin-left:auto}
+.scanning{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--accent)}
+.scanning .spin{width:13px;height:13px;border:2px solid rgba(255,194,75,.25);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--panel);border-left:1px solid #2A3540;
+  z-index:160;display:flex;flex-direction:column;box-shadow:-30px 0 60px -30px #000;animation:slidein .2s ease}
+@keyframes slidein{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+.drawer-h{padding:13px 16px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:9px}
+.drawer-h b{font-size:13px}
+.drawer-b{padding:16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:14px}
+.drawer-f{padding:11px 16px;border-top:1px solid var(--line-soft);display:flex;gap:8px;justify-content:flex-end;background:#0E1419}
+
+.note{display:flex;gap:8px;padding:10px 12px;border-radius:8px;background:rgba(127,166,217,.07);border:1px solid rgba(127,166,217,.2);font-size:11px;color:#9EB7D6;line-height:1.65}
+.note .ic{width:14px;height:14px;flex:none;margin-top:1px;color:var(--info)}
+.note.warn{background:var(--accent-soft);border-color:rgba(255,194,75,.24);color:#E7C991}
+.note.warn .ic{color:var(--accent)}
+
+/* progress */
+.prog{height:5px;border-radius:99px;background:#1D262E;overflow:hidden;min-width:80px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#E39A1F,#FFD782);border-radius:99px;transition:width .4s}
+.prog.done i{background:linear-gradient(90deg,#289A76,#35D0A0)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1280px){
+  .preview-wrap{grid-template-columns:184px minmax(0,1fr)}
+  .preview-wrap .side-ptz{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+  .pb-shell{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:1080px){
+  :root{--rail:64px}
+  .rail{padding:10px 8px;align-items:center}
+  .nav{justify-content:center;padding:9px 0}
+  .nav span,.nav .tag,.rail-group,.rail-foot{display:none}
+  .nav.active::before{left:-8px}
+  .split{grid-template-columns:minmax(0,1fr)}
+  .grid-3,.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top-stats{display:none}
+  .top-div{display:none}
+}
+@media (max-width:760px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100dvh}
+  .rail{
+    position:fixed;bottom:0;left:0;right:0;width:auto;height:58px;flex-direction:row;z-index:60;
+    border-right:0;border-top:1px solid var(--line);padding:0 6px;gap:0;overflow-x:auto;align-items:stretch;
+    background:rgba(11,15,19,.96);backdrop-filter:blur(10px);
+  }
+  .nav{padding:6px 10px;min-width:56px;flex-direction:column;gap:3px;justify-content:center}
+  .nav span{display:block;font-size:9px;line-height:1.1;white-space:nowrap}
+  .nav .tag{display:none}
+  .nav.active::before{left:0;right:0;top:0;bottom:auto;width:auto;height:2px}
+  .main{padding-bottom:64px}
+  .page{padding:14px 12px 28px}
+  .preview-wrap{grid-template-columns:minmax(0,1fr)}
+  .chan-list{max-height:180px}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:minmax(0,1fr)}
+  .clock span,.user-txt{display:none}
+  .top{padding:0 10px;gap:8px}
+  .pb-clock{font-size:18px}
+  .page-head h1{font-size:16px}
+  .tl-ruler span:nth-child(odd){display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 9h5M2 15h5M17 9h5M17 15h5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-hard-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3"/><path d="M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-skip-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><path d="M5 19V5"/></symbol>
+  <symbol id="i-skip-forward" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-volume-2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M9 2v2M15 20v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M5 9 2 12l3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></symbol>
+  <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-arrow-up-left" viewBox="0 0 24 24"><path d="M17 17 7 7M7 17V7h10"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+  <symbol id="i-arrow-down-left" viewBox="0 0 24 24"><path d="M17 7 7 17M17 17H7V7"/></symbol>
+  <symbol id="i-arrow-down-right" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7v10H7"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></span>
+      <span class="brand-txt"><b>NAS NVR 录像中枢</b><span>v2.4.1 · DOCKER</span></span>
+    </div>
+    <div class="top-div"></div>
+    <div class="top-stats">
+      <span class="tstat"><i class="dot"></i>服务 <b>运行中</b></span>
+      <span class="tstat">通道 <b>7/8</b> 在线</span>
+      <span class="tstat">存储 <b>14.87 / 24 TB</b></span>
+      <span class="tstat">拉流 <b>1.24 GB</b> 内存</span>
+    </div>
+    <div class="top-right">
+      <div class="clock"><b id="clockTime">00:00:00</b><span>2026-12-07 周一</span></div>
+      <button class="iconbtn" aria-label="报警" onclick="document.querySelector('[data-page=alarms]').click()"><svg class="ic"><use href="#i-bell"></use></svg><span class="cnt">2</span></button>
+      <div class="user"><span class="avatar">AD</span><span class="user-txt"><b>admin</b><span>管理员</span></span></div>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="rail" aria-label="主导航">
+      <div class="rail-group">监控</div>
+      <button class="nav active" data-page="preview"><svg class="ic"><use href="#i-video"></use></svg><span>实时预览</span><span class="tag">8</span></button>
+      <button class="nav" data-page="playback"><svg class="ic"><use href="#i-film"></use></svg><span>录像回放</span></button>
+      <button class="nav" data-page="export"><svg class="ic"><use href="#i-download"></use></svg><span>录像导出</span><span class="tag" id="navExTag">2</span></button>
+      <div class="rail-group">资源</div>
+      <button class="nav" data-page="devices"><svg class="ic"><use href="#i-camera"></use></svg><span>设备管理</span></button>
+      <button class="nav" data-page="storage"><svg class="ic"><use href="#i-hard-drive"></use></svg><span>存储管理</span></button>
+      <button class="nav" data-page="alarms"><svg class="ic"><use href="#i-bell"></use></svg><span>报警中心</span><span class="tag hot">2</span></button>
+      <button class="nav" data-page="logs"><svg class="ic"><use href="#i-list"></use></svg><span>日志中心</span></button>
+      <div class="rail-group">系统</div>
+      <button class="nav" data-page="users"><svg class="ic"><use href="#i-users"></use></svg><span>用户权限</span></button>
+      <button class="nav" data-page="network"><svg class="ic"><use href="#i-network"></use></svg><span>网络配置</span></button>
+      <button class="nav" data-page="system"><svg class="ic"><use href="#i-settings"></use></svg><span>系统设置</span></button>
+      <button class="nav" data-page="docs"><svg class="ic"><use href="#i-book-open"></use></svg><span>架构与部署</span></button>
+      <div class="rail-foot">
+        <b>192.168.1.10:8088</b><br>群晖 DS923+ · DSM 7.2<br>开机自启 · 已运行 12 天
+      </div>
+    </nav>
+
+    <main class="main">
+      <!-- ============ 实时预览 ============ -->
+      <section class="page active" id="pg-preview">
+        <div class="page-head">
+          <div>
+            <h1><svg class="ic"><use href="#i-video"></use></svg>实时预览</h1>
+            <p>多画面上墙、拖拽换位、PTZ 云台与对讲监听；弱网自动切换子码流，单画面可全屏放大。</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" role="group" aria-label="分屏布局">
+              <button data-layout="1" aria-label="单画面">1</button>
+              <button data-layout="4" class="on" aria-label="四画面">4</button>
+              <button data-layout="9" aria-label="九画面">9</button>
+              <button data-layout="16" aria-label="十六画面">16</button>
+            </div>
+            <div class="seg" role="group" aria-label="码流">
+              <button data-stream="main" class="on">主码流</button>
+              <button data-stream="sub">子码流</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-wrap">
+          <div class="card chan-list">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-camera"></use></svg>通道列表</h3>
+              <div class="right tiny mono muted" id="chanCount">7/8</div></div>
+            <div class="card-body" style="padding:6px" id="chanList"></div>
+          </div>
+
+          <div>
+            <div class="view-bar">
+              <span class="chip ok"><i class="dot"></i>7 路在线</span>
+              <span class="chip warn">CH05 断线重连中</span>
+              <span class="tiny muted mono">解码 1080P · 转封装低延迟 0.8–1.4s</span>
+              <div class="grow">
+                <button class="btn btn-sm" data-act-all-snap><svg class="ic"><use href="#i-camera"></use></svg>全部截图</button>
+                <button class="btn btn-sm"><svg class="ic"><use href="#i-volume-2"></use></svg>音频矩阵</button>
+              </div>
+            </div>
+            <div class="grid-view grid-4" id="gridView" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div class="tile" draggable="true" data-ch="1" data-slot="0" tabindex="0" aria-label="大门口 画面">
+                <div class="scene" style="--h:198"></div>
+                <div class="tile-osd">
+                  <div class="osd-top"><div class="osd-name"><i class="dot rec"></i>大门口</div><span class="osd-meta">2688×1520</span></div>
+                  <div class="osd-bot"><span class="osd-time" data-clock="1">00:00:00</span><span class="osd-badge"><span>主码流</span><span>4096k</span></span></div>
+                </div>
+                <div class="tile-tools">
+                  <button data-act="snap" title="截图" aria-label="截图"><svg class="ic"><use href="#i-camera"></use></svg></button>
+                  <button data-act="full" title="全屏" aria-label="全屏"><svg class="ic"><use href="#i-maximize"></use></svg></button>
+                  <button data-act="ptz" title="云台" aria-label="云台"><svg class="ic"><use href="#i-move"></use></svg></button>
+                </div>
+              </div>
+              <div class="tile" draggable="true" data-ch="2" data-slot="1" tabindex="0" aria-label="停车场入口 画面">
+                <div class="scene" style="--h:214"></div>
+                <div class="tile-osd">
+                  <div class="osd-top"><div class="osd-name"><i class="dot"></i>停车场入口</div><span class="osd-meta">2560×1440</span></div>
+                  <div class="osd-bot"><span class="osd-time" data-clock="2">00:00:00</span><span class="osd-badge"><span>主码流</span><span>3072k</span></span></div>
+                </div>
+                <div class="tile-tools">
+                  <button data-act="snap" title="截图" aria-label="截图"><svg class="ic"><use href="#i-camera"></use></svg></button>
+                  <button data-act="full" title="全屏" aria-label="全屏"><svg class="ic"><use href="#i-maximize"></use></svg></button>
+                  <button data-act="ptz" title="云台" aria-label="云台"><svg class="ic"><use href="#i-move"></use></svg></button>
+                </div>
+              </div>
+              <div class="tile" draggable="true" data-ch="3" data-slot="2" tabindex="0" aria-label="一号仓库 画面">
+                <div class="scene" style="--h:168"></div>
+                <div class="tile-osd">
+                  <div class="osd-top"><div class="osd-name"><i class="dot rec"></i>一号仓库</div><span class="osd-meta">1920×1080</span></div>
+                  <div class="osd-bot"><span class="osd-time" data-clock="3">00:00:00</span><span class="osd-badge"><span>主码流</span><span>2048k</span></span></div>
+                </div>
+                <div class="tile-tools">
+                  <button data-act="snap" title="截图" aria-label="截图"><svg class="ic"><use href="#i-camera"></use></svg></button>
+                  <button data-act="full" title="全屏" aria-label="全屏"><svg class="ic"><use href="#i-maximize"></use></svg></button>
+                </div>
+              </div>
+              <div class="tile" draggable="true" data-ch="4" data-slot="3" tabindex="0" aria-label="收银区 画面">
+                <div class="scene" style="--h:24"></div>
+                <div class="tile-osd">
+                  <div class="osd-top"><div class="osd-name"><i class="dot"></i>收银区</div><span class="osd-meta">1920×1080</span></div>
+                  <div class="osd-bot"><span class="osd-time" data-clock="4">00:00:00</span><span class="osd-badge"><span>主码流</span><span>1536k</span></span></div>
+                </div>
+                <div class="tile-tools">
+                  <button data-act="snap" title="截图" aria-label="截图"><svg class="ic"><use href="#i-camera"></use></svg></button>
+                  <button data-act="full" title="全屏" aria-label="全屏"><svg class="ic"><use href="#i-maximize"></use></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="tiny muted" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
+              <span>码率合计 10.8 Mbps</span><span>平均延迟 1.1 s</span><span>丢帧 0</span>
+              <span style="color:#4F5B64">· 示例环境：画面为占位渲染，接入 RTSP 后由 MediaMTX / WebRTC 输出真实视频</span>
+            </div>
+          </div>
+
+          <div class="side-ptz" id="ptzPanel"></div>
+        </div>
+      </section>
+
+      <!-- ============ 回放 ============ -->
+      <section class="page" id="pg-playback"></section>
+      <!-- ============ 导出 ============ -->
+      <section class="page" id="pg-export"></section>
+      <!-- ============ 设备 ============ -->
+      <section class="page" id="pg-devices"></section>
+      <!-- ============ 存储 ============ -->
+      <section class="page" id="pg-storage"></section>
+      <!-- ============ 报警 ============ -->
+      <section class="page" id="pg-alarms"></section>
+      <!-- ============ 日志 ============ -->
+      <section class="page" id="pg-logs"></section>
+      <!-- ============ 用户 ============ -->
+      <section class="page" id="pg-users"></section>
+      <!-- ============ 网络 ============ -->
+      <section class="page" id="pg-network"></section>
+      <!-- ============ 系统 ============ -->
+      <section class="page" id="pg-system"></section>
+
+      <!-- ============ 架构与部署 ============ -->
+      <section class="page" id="pg-docs">
+        <div class="page-head">
+          <div>
+            <h1><svg class="ic"><use href="#i-book-open"></use></svg>整体架构与部署</h1>
+            <p>面向本地 NAS 的 B/S 架构 NVR：浏览器承担全部交互，NAS 侧完成拉流、录像、索引、转码与分发。本页给出分层架构、模块设计、存储方案、可运行部署配置与开机自启方法。</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-head"><h3><svg class="ic"><use href="#i-layers"></use></svg>一、整体架构</h3>
+            <div class="right"><span class="chip mute">单机 / 单 NAS 部署</span><span class="chip ok">无需客户端</span></div></div>
+          <div class="card-body">
+            <div class="arch">
+              <div class="arch-row">
+                <div class="arch-box"><b><svg class="ic"><use href="#i-globe"></use></svg>接入层</b><span>IP 摄像机 / NVR<br>ONVIF · RTSP</span></div>
+                <div class="arch-box hot"><b><svg class="ic"><use href="#i-video"></use></svg>流媒体层</b><span>MediaMTX + ffmpeg<br>拉流转封装 / 切片 / WebRTC</span></div>
+                <div class="arch-box"><b><svg class="ic"><use href="#i-server"></use></svg>业务层</b><span>Go HTTP / WebSocket<br>通道·录像·回放·导出·报警</span></div>
+                <div class="arch-box"><b><svg class="ic"><use href="#i-database"></use></svg>数据层</b><span>SQLite(WAL) 索引<br>NAS 磁盘池录像 + 快照</span></div>
+                <div class="arch-box"><b><svg class="ic"><use href="#i-network"></use></svg>展现层</b><span>Vue3 SPA<br>PC / 手机浏览器</span></div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:16px">
+              <div>
+                <div class="tiny muted" style="margin-bottom:6px">录制链路（写）</div>
+                <div class="flow tiny mono" style="color:var(--fg-2)"><span class="chip mute">IPC</span>→<span class="chip mute">RTSP 拉流</span>→<span class="chip warn">10 分钟切片</span>→<span class="chip mute">磁盘卷</span>→<span class="chip mute">索引入库</span></div>
+              </div>
+              <div>
+                <div class="tiny muted" style="margin-bottom:6px">预览链路（读）</div>
+                <div class="flow tiny mono" style="color:var(--fg-2)"><span class="chip mute">浏览器</span>→<span class="chip mute">WebRTC / WHEP</span>→<span class="chip warn">MediaMTX</span>→<span class="chip mute">IPC 子码流</span></div>
+              </div>
+              <div>
+                <div class="tiny muted" style="margin-bottom:6px">回放链路（读）</div>
+                <div class="flow tiny mono" style="color:var(--fg-2)"><span class="chip mute">时间轴</span>→<span class="chip mute">索引查询</span>→<span class="chip warn">按需转封装</span>→<span class="chip mute">HTTP 分段流</span></div>
+              </div>
+            </div>
+            <div class="note" style="margin-top:14px"><svg class="ic"><use href="#i-info"></use></svg><span>关键取舍：<b>预览与回放一律不做软解</b>，只做 RTSP→WebRTC / fMP4 转封装，单路内存约 30–45 MB；导出才调用 ffmpeg 转码，避免 NAS 弱 CPU 被拖垮。</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-cpu"></use></svg>二、技术选型</h3></div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>组件</th><th>选型</th><th>理由</th></tr></thead><tbody>
+              <tr><td><b>流媒体引擎</b></td><td class="tiny">MediaMTX 1.9 + ffmpeg 6</td><td class="tiny">Go 单二进制、常驻内存低，原生 RTSP 转 WebRTC / HLS</td></tr>
+              <tr><td><b>后端服务</b></td><td class="tiny">Go 1.22 + chi + WebSocket</td><td class="tiny">协程调度适合百路长连接，交叉编译到 x86/ARM NAS</td></tr>
+              <tr><td><b>数据库</b></td><td class="tiny">SQLite 3（WAL 模式）</td><td class="tiny">零运维、随 NAS 文件存放；写入按天分区表避免锁竞争</td></tr>
+              <tr><td><b>前端</b></td><td class="tiny">Vue 3 + Vite + Pinia</td><td class="tiny">单页应用，路由级懒加载；移动端自适应布局</td></tr>
+              <tr><td><b>视频播放</b></td><td class="tiny">WHEP(WebRTC) / fMP4 MSE</td><td class="tiny">预览追低延迟，回放走 HTTP 分段，兼容 iOS Safari</td></tr>
+              <tr><td><b>部署</b></td><td class="tiny">Docker Compose 或 二进制 + systemd</td><td class="tiny">群晖/威联通优先容器，通用 Linux 用 systemd 托管</td></tr>
+            </tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-database"></use></svg>三、存储与索引</h3></div>
+            <div class="card-body">
+              <div class="code" style="margin-bottom:10px">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-folder"></use></svg>/volume1/nvr_rec</div>
+<pre>/volume1/nvr_rec/
+├─ 2026-12-07/
+│  ├─ CH01/  08-00-00.mp4  08-10-00.mp4 …
+│  └─ CH04/  13-02-11.m4s  13-03-11.m4s …   <i># 事件片段</i>
+├─ 2026-12-06/ …
+└─ index.sqlite                            <i># 片段索引（可重建）</i>
+
+/volume1/nvr_snap/2026-12-07/CH04_142207.jpg
+/volume1/share/export/EX-2041.mp4</pre>
+              </div>
+              <div class="srow"><span>分片时长</span><b>10 分钟 / 片</b></div>
+              <div class="srow"><span>索引表</span><b>rec_20261207(ch, start, end, type)</b></div>
+              <div class="srow"><span>覆盖规则</span><b>占用 ≥90% 时按目录 LRU 删除</b></div>
+              <div class="srow"><span>盘位策略</span><b>按通道轮巡 / 剩余空间优先</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-head"><h3><svg class="ic"><use href="#i-sliders"></use></svg>四、模块设计</h3>
+            <div class="right tiny muted">11 个模块对应左侧导航</div></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:120px">模块</th><th>核心职责</th><th>关键接口</th><th style="width:120px">存储依赖</th></tr></thead><tbody>
+            <tr><td><b>设备接入</b></td><td class="tiny">ONVIF WS-Discovery 发现、RTSP 手填、批量添加、凭据管理、断线重连（指数退避 1→30s）</td><td class="tiny mono">GET /api/devices · POST /api/devices/scan</td><td class="tiny">devices 表</td></tr>
+            <tr><td><b>实时预览</b></td><td class="tiny">分屏上墙、主/子码流切换、PTZ 透传、截图、对讲监听、WebRTC 会话</td><td class="tiny mono">POST /api/preview/:ch/whep</td><td class="tiny">无（内存转发）</td></tr>
+            <tr><td><b>录像策略</b></td><td class="tiny">定时 / 移动侦测 / 报警触发三类计划，预录后录，按通道独立配置</td><td class="tiny mono">PUT /api/record/rules</td><td class="tiny">record_rules 表</td></tr>
+            <tr><td><b>录像回放</b></td><td class="tiny">时间轴片段查询、按时间/通道/类型筛选、变速、单帧步进</td><td class="tiny mono">GET /api/playback/segments</td><td class="tiny">rec_YYYYMMDD</td></tr>
+            <tr><td><b>录像导出</b></td><td class="tiny">任务队列、ffmpeg 转码、进度回显、截图同发、浏览器下载</td><td class="tiny mono">POST /api/exports · WS /ws/tasks</td><td class="tiny">export_tasks 表</td></tr>
+            <tr><td><b>存储管理</b></td><td class="tiny">目录绑定、多盘轮巡、容量检测、自动覆盖、阈值告警</td><td class="tiny mono">GET /api/storage · PUT /api/storage/policy</td><td class="tiny">storage 表 + 磁盘</td></tr>
+            <tr><td><b>报警中心</b></td><td class="tiny">移动侦测/越界/遮挡/硬盘告警，快照落盘，WebSocket 弹窗推送</td><td class="tiny mono">WS /ws/alarms</td><td class="tiny">alarms 表 + 快照目录</td></tr>
+            <tr><td><b>日志中心</b></td><td class="tiny">上下线、录像启停、导出、登录、配置变更；180 天滚动清理</td><td class="tiny mono">GET /api/logs?type=&amp;q=</td><td class="tiny">logs 表</td></tr>
+            <tr><td><b>用户权限</b></td><td class="tiny">账号 / 角色 / 模块级权限矩阵，bcrypt 哈希，会话与登录锁定</td><td class="tiny mono">GET /api/users · PUT /api/roles</td><td class="tiny">users / roles 表</td></tr>
+            <tr><td><b>网络配置</b></td><td class="tiny">监听端口、HTTPS、CORS 白名单、设备网关、拉流并发上限</td><td class="tiny mono">PUT /api/net</td><td class="tiny">config.yaml</td></tr>
+            <tr><td><b>系统设置</b></td><td class="tiny">服务重启、开机自启、NTP 校时、版本与组件健康检查</td><td class="tiny mono">POST /api/sys/restart · GET /api/health</td><td class="tiny">systemd / 容器</td></tr>
+          </tbody></table></div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-hard-drive"></use></svg>五、容量与并发规划</h3></div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>单路码率</th><th>每小时</th><th>每日</th><th>8 路 · 30 天</th></tr></thead><tbody>
+              <tr><td class="num">1024 kbps</td><td class="num">0.45 GB</td><td class="num">10.8 GB</td><td class="num">2.6 TB</td></tr>
+              <tr><td class="num">2048 kbps</td><td class="num">0.90 GB</td><td class="num">21.6 GB</td><td class="num">5.2 TB</td></tr>
+              <tr><td class="num">4096 kbps</td><td class="num">1.80 GB</td><td class="num">43.2 GB</td><td class="num">10.4 TB</td></tr>
+            </tbody></table></div>
+            <div class="card-body tiny muted" style="border-top:1px solid var(--line-soft)">
+              按 H.265 主码流 + 移动侦测补录估算；建议预留 20% 余量。内存经验值：转封装 ≈ 40 MB/路 + 后端常驻 200 MB，8 路约 550 MB。
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3><svg class="ic"><use href="#i-power"></use></svg>六、开机自启矩阵</h3></div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>平台</th><th>方式</th><th>要点</th></tr></thead><tbody>
+              <tr><td><b>群晖 DSM 7</b></td><td class="tiny">Container Manager 项目</td><td class="tiny">compose 里 <span class="mono">restart: unless-stopped</span>，并勾选「开机自动启动」</td></tr>
+              <tr><td><b>威联通 QTS</b></td><td class="tiny">Container Station 应用</td><td class="tiny">应用设置→自动启动；或 <span class="mono">autorun.sh</span> 拉起 compose</td></tr>
+              <tr><td><b>通用 Linux NAS</b></td><td class="tiny">systemd 单元</td><td class="tiny"><span class="mono">systemctl enable --now nvr-web</span></td></tr>
+              <tr><td><b>OpenWrt / 软路由</b></td><td class="tiny">init.d 脚本</td><td class="tiny">procd 守护 + 崩溃重启</td></tr>
+            </tbody></table></div>
+            <div class="card-body tiny muted" style="border-top:1px solid var(--line-soft)">
+              共同前提：容器使用 <span class="mono">network_mode: host</span> 或加入摄像机同网段 macvlan，否则无法直接访问 RTSP 554 端口。
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-head"><h3><svg class="ic"><use href="#i-terminal"></use></svg>七、可运行部署配置</h3>
+            <div class="right tiny muted">复制后按注释替换路径与密码</div></div>
+          <div class="card-body">
+            <div class="pill-tabs" id="codeTabs">
+              <button class="on" data-tab="tab-compose">docker-compose.yml</button>
+              <button data-tab="tab-env">.env</button>
+              <button data-tab="tab-systemd">nvr-web.service</button>
+              <button data-tab="tab-nginx">nginx.conf</button>
+              <button data-tab="tab-verify">连通性校验</button>
+            </div>
+
+            <div id="tab-compose">
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-folder"></use></svg>/volume1/docker/nvr/docker-compose.yml
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre><b>services:</b>
+  nvr:
+    image: ghcr.io/your-org/nvr-nas:2.4.1
+    container_name: nvr
+    restart: unless-stopped          <i># NAS 重启后自动拉起</i>
+    network_mode: host               <i># 直连摄像机网段，免 NAT 打洞</i>
+    environment:
+      TZ: Asia/Shanghai
+      NVR_PORT: "8088"               <i># Web 控制台端口</i>
+      NVR_RTSP_PORT: "8554"          <i># 内部 RTSP 中继</i>
+      NVR_DB: /data/nvr.db
+      NVR_RECORD_ROOT: /record
+      NVR_SNAPSHOT_ROOT: /snapshot
+      NVR_EXPORT_ROOT: /export
+      NVR_MAX_STREAMS: "12"          <i># 同时拉流上限，按内存调整</i>
+      NVR_ADMIN_PASSWORD: ${NVR_ADMIN_PASSWORD:?请在 .env 设置}
+    volumes:
+      - /volume1/docker/nvr/data:/data
+      - /volume1/nvr_rec:/record
+      - /volume1/nvr_snap:/snapshot
+      - /volume1/share/export:/export
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://192.168.1.10:8088/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s</pre>
+              </div>
+            </div>
+
+            <div id="tab-env" hidden>
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"></use></svg>/volume1/docker/nvr/.env
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre><i># 仅 root 可读：chmod 600 .env</i>
+NVR_ADMIN_PASSWORD=ChangeMe_Str0ng!
+
+<i># 外网访问时填写证书邮箱，自动申请 Let's Encrypt</i>
+ACME_EMAIL=you@example.com
+ACME_DOMAIN=nvr.example.com</pre>
+              </div>
+            </div>
+
+            <div id="tab-systemd" hidden>
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-server"></use></svg>/etc/systemd/system/nvr-web.service
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre>[Unit]
+Description=NAS NVR Web Service
+Documentation=http://192.168.1.10:8088
+After=network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nvr
+Group=nvr
+WorkingDirectory=/opt/nvr
+EnvironmentFile=/etc/nvr/config.env
+ExecStart=/opt/nvr/nvr-server serve --config /etc/nvr/config.yaml
+Restart=always
+RestartSec=5s
+LimitNOFILE=65536
+MemoryMax=2G
+OOMScoreAdjust=-500
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/volume1/nvr_rec /volume1/nvr_snap /volume1/share/export /var/lib/nvr
+
+[Install]
+WantedBy=multi-user.target</pre>
+              </div>
+              <div class="code" style="margin-top:10px">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-terminal"></use></svg>安装并启用
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre>sudo useradd -r -s /usr/sbin/nologin nvr
+sudo mkdir -p /opt/nvr /etc/nvr /var/lib/nvr
+sudo cp nvr-server /opt/nvr/ &amp;&amp; sudo chmod +x /opt/nvr/nvr-server
+sudo cp config.yaml /etc/nvr/ &amp;&amp; sudo cp nvr-web.service /etc/systemd/system/
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now nvr-web     <i># enable 即开机自启</i>
+sudo systemctl status nvr-web --no-pager</pre>
+              </div>
+            </div>
+
+            <div id="tab-nginx" hidden>
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-network"></use></svg>/etc/nginx/conf.d/nvr.conf
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre>server {
+    listen 443 ssl http2;
+    server_name nvr.example.com;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 0;
+
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header X-Content-Type-Options nosniff always;
+
+    location / {                       <i># Web 控制台 + REST</i>
+        proxy_pass http://192.168.1.10:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        "upgrade";
+        proxy_read_timeout 3600s;      <i># 长连接录像推流</i>
+        proxy_buffering off;
+    }
+
+    location /whep/ {                  <i># MediaMTX WebRTC 出流</i>
+        proxy_pass http://192.168.1.10:8889/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_buffering off;
+    }
+
+    location /api/ {                   <i># 仅内网可写，外网只读预览</i>
+        limit_except GET POST { deny all; }
+        proxy_pass http://192.168.1.10:8088;
+    }
+}</pre>
+              </div>
+            </div>
+
+            <div id="tab-verify" hidden>
+              <div class="code">
+                <div class="code-t"><svg class="ic" style="width:12px;height:12px"><use href="#i-terminal"></use></svg>部署前校验（在 NAS SSH 中执行）
+                  <span class="right"><button class="btn btn-sm btn-ghost" data-copy>复制</button></span></div>
+<pre><b># 1) 摄像机 RTSP 是否可达（不解码，仅取流信息）</b>
+ffprobe -v error -rtsp_transport tcp -select_streams v:0 \
+  -show_entries stream=codec_name,width,height,avg_frame_rate \
+  -of default=nw=1 \
+  "rtsp://admin:pass@192.168.1.64:554/Streaming/Channels/101"
+
+<b># 2) ONVIF 局域网发现（pip install WSDiscovery）</b>
+python3 - &lt;&lt;'PY'
+from wsdiscovery.discovery import ThreadedWSDiscovery as D
+d = D(); d.start()
+for s in d.searchServices(types="dn:NetworkVideoTransmitter"):
+    print([x for x in s.getXAddrs()])
+d.stop()
+PY
+
+<b># 3) 转封装切片录制（-c copy 不重编码，CPU 占用最低）</b>
+ffmpeg -hide_banner -rtsp_transport tcp -i "$RTSP" -c copy \
+  -f segment -segment_time 600 -reset_timestamps 1 -strftime 1 \
+  "/volume1/nvr_rec/$(date +%F)/CH01/%H%M%S.mp4"
+
+<b># 4) 服务健康检查</b>
+curl -s http://192.168.1.10:8088/api/health | jq .
+<i># {"status":"ok","streams":7,"db":"ok","disk_free_gb":9126}</i></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3><svg class="ic"><use href="#i-check"></use></svg>八、部署步骤</h3>
+            <div class="right"><span class="chip ok">约 15 分钟</span></div></div>
+          <div class="card-body">
+            <div class="steps">
+              <div class="step"><span class="step-n">1</span><div class="step-b"><b>准备存储目录</b>
+                <p>在 NAS 上创建 <span class="mono">/volume1/nvr_rec</span>（录像）、<span class="mono">/volume1/nvr_snap</span>（快照）、<span class="mono">/volume1/share/export</span>（导出）三个共享文件夹，并把 <span class="mono">nvr_rec</span> 设为仅系统账号可读写。</p></div></div>
+              <div class="step"><span class="step-n">2</span><div class="step-b"><b>固定 NAS 内网 IP</b>
+                <p>在路由器为 NAS 绑定静态 DHCP 地址（如 192.168.1.10），避免重启后通道断连；确认 NAS 与摄像机在同一二层网段。</p></div></div>
+              <div class="step"><span class="step-n">3</span><div class="step-b"><b>部署服务</b>
+                <p>群晖：Container Manager → 项目 → 新建，指向 <span class="mono">/volume1/docker/nvr</span> 的 compose 文件并启动。通用 Linux：解压二进制后按第七节 systemd 单元安装。</p></div></div>
+              <div class="step"><span class="step-n">4</span><div class="step-b"><b>首次初始化</b>
+                <p>浏览器访问 <span class="mono">http://NAS_IP:8088</span>，用 <span class="mono">.env</span> 中的管理员密码登录，系统自动创建 SQLite 库与索引表。</p></div></div>
+              <div class="step"><span class="step-n">5</span><div class="step-b"><b>接入设备</b>
+                <p>设备管理 → 局域网搜索，勾选发现的 IPC 批量添加；不支持的私有机型改用手动 RTSP。随后在通道配置里设定码流、OSD 与移动侦测。</p></div></div>
+              <div class="step"><span class="step-n">6</span><div class="step-b"><b>配置录像与存储</b>
+                <p>存储管理绑定录像目录、启用自动覆盖（阈值 90%）与多盘轮巡；为每路通道选择定时 / 移动侦测 / 报警录像计划。</p></div></div>
+              <div class="step"><span class="step-n">7</span><div class="step-b"><b>开启开机自启</b>
+                <p>容器方式依赖 <span class="mono">restart: unless-stopped</span> + NAS 开机启动项；二进制方式执行 <span class="mono">systemctl enable nvr-web</span>。重启 NAS 验证通道自动恢复拉流。</p></div></div>
+              <div class="step"><span class="step-n">8</span><div class="step-b"><b>外网安全访问（可选）</b>
+                <p>路由器只映射 443/8443 到 NAS 反向代理，启用 HTTPS 证书与登录锁定；<b>切勿</b>直接暴露 RTSP 554 或数据库端口。</p></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="note warn" style="margin-top:14px"><svg class="ic"><use href="#i-alert-triangle"></use></svg><span>本页配置为可运行模板：镜像名 <span class="mono">ghcr.io/your-org/nvr-nas</span> 需替换为你实际构建的镜像；端口、目录与密码请按现场环境调整后再上线。</span></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>/* NVR 控制台示例数据 —— 全部为演示用模拟数据，接入真实后端后由接口返回 */
+const CH = [
+  { id: 1,  name: '大门口',     brand: '海康威视', model: 'DS-2CD3T47EWD', ip: '192.168.1.64', proto: 'ONVIF', res: '2688×1520', fps: 25, kbps: 4096, status: 'rec',   ptz: true,  audio: true,  h: 198 },
+  { id: 2,  name: '停车场入口', brand: '大华',     model: 'IPC-HFW3441T', ip: '192.168.1.65', proto: 'RTSP',  res: '2560×1440', fps: 25, kbps: 3072, status: 'online', ptz: true,  audio: false, h: 214 },
+  { id: 3,  name: '一号仓库',   brand: '宇视',     model: 'IPC2124SR3',   ip: '192.168.1.72', proto: 'ONVIF', res: '1920×1080', fps: 25, kbps: 2048, status: 'rec',   ptz: false, audio: true,  h: 168 },
+  { id: 4,  name: '收银区',     brand: 'TP-LINK',  model: 'TL-IPC544',    ip: '192.168.1.83', proto: 'ONVIF', res: '1920×1080', fps: 20, kbps: 1536, status: 'online', ptz: false, audio: true,  h: 24 },
+  { id: 5,  name: '后门通道',   brand: '海康威视', model: 'DS-2CD1023',   ip: '192.168.1.66', proto: 'RTSP',  res: '1920×1080', fps: 0,  kbps: 0,    status: 'offline', ptz: false, audio: false, h: 210 },
+  { id: 6,  name: '二楼走廊',   brand: '大华',     model: 'IPC-HDW2431',  ip: '192.168.1.67', proto: 'ONVIF', res: '2560×1440', fps: 25, kbps: 2560, status: 'online', ptz: false, audio: false, h: 186 },
+  { id: 7,  name: '装卸区',     brand: '宇视',     model: 'IPC2324S',     ip: '192.168.1.73', proto: 'RTSP',  res: '1920×1080', fps: 25, kbps: 2048, status: 'rec',   ptz: true,  audio: true,  h: 142 },
+  { id: 8,  name: '前台',       brand: '海康威视', model: 'DS-2CD2T27',   ip: '192.168.1.68', proto: 'ONVIF', res: '1920×1080', fps: 25, kbps: 1792, status: 'online', ptz: false, audio: true,  h: 262 }
+];
+
+const DISCOVERED = [
+  { ip: '192.168.1.91', brand: '海康威视', model: 'DS-2CD2347G2', proto: 'ONVIF', mac: '44:19:b6:2a:7c:0e' },
+  { ip: '192.168.1.94', brand: '大华',     model: 'IPC-HFW2439M', proto: 'ONVIF', mac: '3c:ef:8c:19:5b:a2' },
+  { ip: '192.168.1.97', brand: 'TP-LINK',  model: 'TL-IPC633',    proto: 'RTSP',  mac: '9c:a2:f4:88:1d:63' }
+];
+
+const DISKS = [
+  { vol: '/volume1/nvr_rec',     name: '存储池 1 · 主录像', total: 12.0, used: 8.92, kind: 'NAS 磁盘卷', role: '主录',   health: '正常', smart: 'PASSED' },
+  { vol: '/volume2/nvr_rec_2',   name: '存储池 2 · 轮巡',   total: 8.0,  used: 2.34, kind: 'NAS 磁盘卷', role: '轮巡',   health: '正常', smart: 'PASSED' },
+  { vol: '/volume1/share/export', name: '共享文件夹 · 导出', total: 4.0,  used: 3.61, kind: '共享文件夹', role: '导出区', health: '空间告警', smart: 'PASSED' }
+];
+
+const LOGS = [
+  { t: '14:22:07', type: '报警',   ch: '收银区',     msg: '移动侦测触发，录像片段已写入 /volume1/nvr_rec/2026-12-07/CH04', user: 'system', lvl: 'warn' },
+  { t: '14:19:51', type: '导出',   ch: '大门口',     msg: '导出任务 EX-2041 完成，MP4 2.4 GB → /volume1/share/export', user: 'admin', lvl: 'ok' },
+  { t: '13:58:12', type: '设备',   ch: '后门通道',   msg: '通道离线，RTSP 连接超时（重试 3/∞），已进入自动重连队列', user: 'system', lvl: 'bad' },
+  { t: '13:40:00', type: '录像',   ch: '全部通道',   msg: '定时录像计划生效：08:00–20:00 主码流连续录制', user: 'system', lvl: 'ok' },
+  { t: '12:31:44', type: '登录',   ch: '—',          msg: '用户 viewer01 通过 192.168.1.23 登录成功', user: 'viewer01', lvl: 'ok' },
+  { t: '11:05:19', type: '设备',   ch: '一号仓库',   msg: '设备重连成功，码流恢复至 2048 kbps', user: 'system', lvl: 'ok' },
+  { t: '10:47:02', type: '配置',   ch: '—',          msg: '管理员修改存储策略：磁盘占用 90% 触发自动覆盖', user: 'admin', lvl: 'ok' },
+  { t: '09:12:36', type: '报警',   ch: '装卸区',     msg: '越界侦测报警，快照已存入 /volume1/nvr_snap', user: 'system', lvl: 'warn' },
+  { t: '08:00:00', type: '录像',   ch: '全部通道',   msg: '服务重启后录像任务自动恢复，7 路并发拉流正常', user: 'system', lvl: 'ok' },
+  { t: '07:33:58', type: '登录',   ch: '—',          msg: '登录失败：账号 operator 密码错误（连续 2 次）', user: 'operator', lvl: 'bad' }
+];
+
+const USERS = [
+  { name: 'admin',    role: '管理员',     last: '14:22 至今在线', ip: '192.168.1.10',  active: true },
+  { name: 'viewer01', role: '普通查看员', last: '12:31',          ip: '192.168.1.23',  active: true },
+  { name: 'guard_a',  role: '普通查看员', last: '昨日 22:14',     ip: '192.168.1.31',  active: false },
+  { name: 'operator', role: '普通查看员', last: '07:33 登录失败',  ip: '192.168.1.44',  active: false }
+];
+
+const PERM_MODULES = ['实时预览', '录像回放', '录像导出', '设备配置', '存储策略', '用户管理', '系统设置'];
+const ROLE_PERMS = {
+  '管理员':    [1, 1, 1, 1, 1, 1, 1],
+  '普通查看员': [1, 1, 0, 0, 0, 0, 0],
+  '值班保安':  [1, 1, 1, 0, 0, 0, 0]
+};
+
+const ALARMS = [
+  { id: 'AL-3071', type: '移动侦测', ch: '收银区',   time: '今天 14:22:07', conf: 92, ack: false, h: 24 },
+  { id: 'AL-3070', type: '越界侦测', ch: '装卸区',   time: '今天 09:12:36', conf: 88, ack: false, h: 142 },
+  { id: 'AL-3069', type: '移动侦测', ch: '大门口',   time: '今天 08:04:52', conf: 76, ack: true,  h: 198 },
+  { id: 'AL-3068', type: '视频遮挡', ch: '后门通道', time: '昨天 23:41:10', conf: 95, ack: true,  h: 210 },
+  { id: 'AL-3067', type: '移动侦测', ch: '停车场入口', time: '昨天 21:18:45', conf: 81, ack: true, h: 214 },
+  { id: 'AL-3066', type: '硬盘告警', ch: '存储池',   time: '昨天 18:02:33', conf: 0,  ack: true,  h: 205 }
+];
+
+/* 录像片段：按通道 + 日期确定性生成，保证每次打开界面一致 */
+function seeded(n) {
+  let s = n >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function buildSegments(chId, dateStr) {
+  if (chId === 5) return { cont: [], events: [] };
+  let seed = chId * 7919;
+  for (let i = 0; i < dateStr.length; i++) seed = seed * 31 + dateStr.charCodeAt(i);
+  const rnd = seeded(seed);
+  const cont = [], events = [];
+  /* 连续录像：整日分段，模拟偶发断点 */
+  let cursor = 0;
+  while (cursor < 1440) {
+    const len = 90 + Math.floor(rnd() * 300);
+    const end = Math.min(1440, cursor + len);
+    if (cursor > 0 && rnd() > 0.72) {
+      cursor = end + 4 + Math.floor(rnd() * 10);
+      continue;
+    }
+    cont.push({ s: cursor, e: end, type: 'cont' });
+    cursor = end + (rnd() > 0.55 ? 1 + Math.floor(rnd() * 6) : 0);
+  }
+  /* 事件录像：移动侦测 / 报警 */
+  const count = 6 + Math.floor(rnd() * 9);
+  for (let i = 0; i < count; i++) {
+    const s = Math.floor(rnd() * 1420);
+    const alarm = rnd() > 0.78;
+    events.push({ s, e: s + 1 + Math.floor(rnd() * 5), type: alarm ? 'alarm' : 'motion' });
+  }
+  events.sort((a, b) => a.s - b.s);
+  return { cont, events };
+}
+</script>
+<script>/* ============ 基础工具 ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const pad = n => String(n).padStart(2, '0');
+const icon = (n, cls = '') => '<svg class="ic ' + cls + '" aria-hidden="true"><use href="#i-' + n + '"></use></svg>';
+const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function toast(msg, kind = 'ok') {
+  const box = $('#toasts');
+  const map = { ok: 'check', err: 'alert-triangle', warn: 'alert-triangle' };
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind === 'ok' ? '' : kind);
+  el.innerHTML = icon(map[kind] || 'check') + '<span>' + escapeHtml(msg) + '</span>';
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; el.style.transition = '.2s'; }, 2600);
+  setTimeout(() => el.remove(), 2900);
+}
+function modal(title, bodyHTML, footHTML, cls = '') {
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.id = 'modalOverlay';
+  ov.innerHTML = '<div class="modal ' + cls + '" role="dialog" aria-modal="true">' +
+    '<div class="modal-h"><b>' + title + '</b><button class="iconbtn" data-close aria-label="关闭">' + icon('x') + '</button></div>' +
+    '<div class="modal-b">' + bodyHTML + '</div>' +
+    (footHTML ? '<div class="modal-f">' + footHTML + '</div>' : '') + '</div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) closeModal(); });
+  return ov;
+}
+function closeModal() { const o = $('#modalOverlay'); if (o) o.remove(); }
+
+/* ============ 全局状态 ============ */
+const state = {
+  page: 'preview',
+  layout: 4,
+  stream: 'main',
+  slots: [1, 2, 3, 4],
+  selected: 1,
+  pb: { ch: 1, date: '2026-12-07', t: 750, playing: false, speed: 1, filter: 'all' },
+  exports: [
+    { id: 'EX-2041', ch: '大门口', range: '12-07 08:00 → 12:00', fmt: 'MP4 (H.264)', size: '2.4 GB', status: 'done', progress: 100, path: '/volume1/share/export', snap: true },
+    { id: 'EX-2042', ch: '收银区', range: '12-07 13:00 → 14:30', fmt: 'MP4 (H.264)', size: '0.9 GB', status: 'running', progress: 62, path: '/volume1/share/export', snap: true },
+    { id: 'EX-2043', ch: '装卸区', range: '12-06 20:00 → 12-07 02:00', fmt: 'MP4 (H.265→H.264)', size: '4.1 GB', status: 'queue', progress: 0, path: '/volume1/share/export', snap: false }
+  ],
+  exportSeq: 2044,
+  logsType: '全部',
+  logsQuery: '',
+  alarmAck: {},
+  matrix: JSON.parse(JSON.stringify(ROLE_PERMS)),
+  net: { port: 8088, https: true, origin: 'https://nvr.home.lan', gateway: '192.168.1.1', relay: '— 未启用' },
+  sys: { autostart: true, ntp: 'ntp.aliyun.com', lastSync: '今天 06:00:00' }
+};
+
+/* ============ 页面导航 ============ */
+const PAGE_RENDER = {};
+function go(page) {
+  state.page = page;
+  $$('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  $$('.page').forEach(p => p.classList.toggle('active', p.id === 'pg-' + page));
+  const sec = $('#pg-' + page);
+  if (sec && PAGE_RENDER[page] && !sec.dataset.ready) {
+    PAGE_RENDER[page](sec);
+    sec.dataset.ready = '1';
+  }
+  $('.main').scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  const nav = e.target.closest('.nav');
+  if (nav) go(nav.dataset.page);
+});
+
+/* ============ 实时预览 ============ */
+function chanById(id) { return CH.find(c => c.id === id); }
+
+function tileHTML(chId, slot) {
+  const ch = chanById(chId);
+  if (!ch) {
+    return '<div class="tile tile-empty" data-slot="' + slot + '" tabindex="0" role="button" aria-label="空通道，点击选择">' +
+      icon('plus') + '未分配通道</div>';
+  }
+  const off = ch.status === 'offline';
+  const kbps = state.stream === 'main' ? ch.kbps : Math.round(ch.kbps * 0.3);
+  return '<div class="tile' + (off ? ' offline' : '') + '" draggable="true" data-ch="' + ch.id + '" data-slot="' + slot + '" tabindex="0" aria-label="' + escapeHtml(ch.name) + ' 画面">' +
+    '<div class="scene" style="--h:' + ch.h + '"></div>' +
+    '<div class="tile-osd">' +
+      '<div class="osd-top"><div class="osd-name"><i class="dot ' + (off ? 'off' : (ch.status === 'rec' ? 'rec' : '')) + '"></i>' + escapeHtml(ch.name) + '</div>' +
+        '<span class="osd-meta">' + (off ? 'NO SIGNAL' : ch.res) + '</span></div>' +
+      '<div class="osd-bot"><span class="osd-time" data-clock="' + ch.id + '">' + (off ? '--:--:--' : '00:00:00') + '</span>' +
+        '<span class="osd-badge">' + (off ? '<span>重连中</span>' : '<span>' + (state.stream === 'main' ? '主码流' : '子码流') + '</span><span>' + (kbps || '—') + 'k</span>') + '</span></div>' +
+    '</div>' +
+    (off ? '' : '<div class="tile-tools">' +
+      '<button data-act="snap" title="截图" aria-label="截图">' + icon('camera') + '</button>' +
+      '<button data-act="full" title="全屏" aria-label="全屏">' + icon('maximize') + '</button>' +
+      '<button data-act="ptz" title="云台控制" aria-label="云台控制">' + icon('move') + '</button></div>') +
+    '</div>';
+}
+function renderGrid() {
+  const g = $('#gridView');
+  if (!g) return;
+  g.style.gridTemplateColumns = 'repeat(' + (state.layout === 1 ? 1 : state.layout === 4 ? 2 : state.layout === 9 ? 3 : 4) + ',minmax(0,1fr))';
+  g.className = 'grid-view grid-' + state.layout;
+  let html = '';
+  for (let i = 0; i < state.layout; i++) html += tileHTML(state.slots[i], i);
+  g.innerHTML = html;
+}
+function renderChanList() {
+  const box = $('#chanList');
+  if (!box) return;
+  box.innerHTML = CH.map(c =>
+    '<div class="chan' + (c.id === state.selected ? ' on' : '') + '" data-ch="' + c.id + '">' +
+      '<span class="chan-idx">' + pad(c.id) + '</span>' +
+      '<div class="chan-txt"><b>' + escapeHtml(c.name) + '</b><span>' + c.ip + '</span></div>' +
+      '<i class="dot ' + (c.status === 'offline' ? 'off' : (c.status === 'rec' ? 'rec' : '')) + '"></i>' +
+    '</div>').join('');
+  $('#chanCount').textContent = CH.filter(c => c.status !== 'offline').length + '/' + CH.length;
+}
+function renderPtz() {
+  const box = $('#ptzPanel');
+  if (!box) return;
+  const ch = chanById(state.selected) || CH[0];
+  box.innerHTML =
+    '<div class="panel">' +
+      '<div class="panel-t">' + icon('move') + '<span>云台控制 · ' + escapeHtml(ch.name) + '</span>' +
+        (ch.ptz ? '' : '<span class="chip mute" style="margin-left:auto">不支持 PTZ</span>') + '</div>' +
+      '<div class="panel-b">' +
+        '<div class="ptz"' + (ch.ptz ? '' : ' style="opacity:.35;pointer-events:none"') + '>' +
+          ['ul|up-left', 'up|up', 'ur|up-right', 'lf|left', 'home|home', 'rt|right', 'dl|down-left', 'dn|down', 'dr|down-right']
+            .map(s => { const [p, n] = s.split('|'); return '<button class="p-' + p + '" data-ptz="' + n + '" aria-label="云台 ' + n + '">' + icon(p === 'home' ? 'crosshair' : 'arrow-' + n) + '</button>'; }).join('') +
+        '</div>' +
+        '<div class="presets">' +
+          ['预置位1', '预置位2', '预置位3', '预置位4', '预置位5', '巡航'].map((p, i) =>
+            '<button data-preset="' + p + '">' + p + '</button>').join('') +
+        '</div>' +
+        '<div style="margin-top:12px">' +
+          '<div class="srow"><span>变焦</span><b data-zoom-val>1.0×</b></div>' +
+          '<input class="range" type="range" min="10" max="300" value="100" data-zoom aria-label="变焦">' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="panel" style="margin-top:10px">' +
+      '<div class="panel-t">' + icon('volume-2') + '<span>音频与对讲</span></div>' +
+      '<div class="panel-b" style="padding-top:4px">' +
+        '<div class="srow"><span>监听音频</span><button class="switch" role="switch" aria-checked="false" data-toggle="listen" aria-label="监听音频"></button></div>' +
+        '<div class="srow"><span>双向对讲</span><button class="switch" role="switch" aria-checked="false" data-toggle="talk" aria-label="双向对讲"></button></div>' +
+        '<div class="srow"><span>移动侦测报警音</span><button class="switch" role="switch" aria-checked="true" data-toggle="alarmsound" aria-label="报警提示音"></button></div>' +
+        '<div class="srow"><span>码流</span><b>' + (state.stream === 'main' ? '主码流 4096 kbps' : '子码流 1024 kbps') + '</b></div>' +
+        '<div class="srow"><span>实时帧率</span><b>' + (ch.status === 'offline' ? '—' : ch.fps + ' fps') + '</b></div>' +
+      '</div>' +
+    '</div>';
+}
+
+/* 预览交互 */
+document.addEventListener('click', e => {
+  const t = e.target;
+
+  if (t.closest('[data-layout]')) {
+    state.layout = Number(t.closest('[data-layout]').dataset.layout);
+    $$('[data-layout]').forEach(b => b.classList.toggle('on', b === t.closest('[data-layout]')));
+    while (state.slots.length < state.layout) state.slots.push(0);
+    renderGrid();
+    return;
+  }
+  if (t.closest('[data-stream]')) {
+    const btn = t.closest('[data-stream]');
+    state.stream = btn.dataset.stream;
+    $$('[data-stream]').forEach(b => b.classList.toggle('on', b === btn));
+    renderGrid(); renderPtz();
+    toast(state.stream === 'main' ? '已切换为主码流' : '已切换为子码流（弱网自适应）');
+    return;
+  }
+  const chan = t.closest('.chan');
+  if (chan) {
+    const chId = Number(chan.dataset.ch);
+    const prevSelected = state.selected;
+    state.selected = chId;
+    if (state.slots.indexOf(chId) === -1) {
+      const emptyIdx = state.slots.indexOf(0);
+      if (emptyIdx > -1) state.slots[emptyIdx] = chId;
+      else {
+        const prevIdx = state.slots.indexOf(prevSelected);
+        state.slots[prevIdx > -1 ? prevIdx : state.slots.length - 1] = chId;
+      }
+      renderGrid();
+    }
+    renderChanList(); renderPtz();
+    return;
+  }
+  if (t.closest('[data-act-all-snap]')) {
+    toast('已对当前 ' + state.slots.filter(Boolean).length + ' 路上墙通道批量截图，保存至 /volume1/nvr_snap');
+    return;
+  }
+  const tile = t.closest('.tile');
+  if (tile) {
+    if (tile.classList.contains('tile-empty')) {
+      const first = CH.find(c => !state.slots.includes(c.id)) || CH[0];
+      state.slots[Number(tile.dataset.slot)] = first.id;
+      state.selected = first.id;
+      renderGrid(); renderChanList(); renderPtz();
+      return;
+    }
+    state.selected = Number(tile.dataset.ch);
+    renderChanList(); renderPtz();
+    const act = t.closest('[data-act]');
+    if (act) {
+      const a = act.dataset.act;
+      if (a === 'snap') toast('已截图 ' + chanById(state.selected).name + ' → /volume1/nvr_snap/2026-12-07/');
+      if (a === 'ptz') toast('云台面板已锁定到 ' + chanById(state.selected).name, 'warn');
+      if (a === 'full') openFull(state.selected);
+    }
+    return;
+  }
+  if (t.closest('[data-ptz]')) {
+    const dir = t.closest('[data-ptz]').dataset.ptz;
+    const names = { up: '上', down: '下', left: '左', right: '右', 'up-left': '左上', 'up-right': '右上', 'down-left': '左下', 'down-right': '右下', home: '归位' };
+    toast('云台指令已下发：' + names[dir] + '（ONVIF PTZ）');
+    return;
+  }
+  if (t.closest('[data-preset]')) { toast('已调用 ' + t.closest('[data-preset]').dataset.preset); return; }
+  const sw = t.closest('[data-toggle]');
+  if (sw) {
+    sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+    const k = sw.dataset.toggle;
+    const on = sw.getAttribute('aria-checked') === 'true';
+    if (k === 'talk') toast(on ? '对讲通道已打开（需摄像头支持 G.711）' : '对讲已关闭');
+    else if (k === 'listen') toast(on ? '正在监听现场音频' : '音频监听已静音');
+    return;
+  }
+  if (t.closest('[data-zoom]')) {
+    const v = Number(t.closest('[data-zoom]').value) / 100;
+    const lbl = $('[data-zoom-val]');
+    if (lbl) lbl.textContent = v.toFixed(1) + '×';
+  }
+});
+
+function openFull(chId) {
+  const ch = chanById(chId);
+  const ov = document.createElement('div');
+  ov.className = 'tile-full';
+  ov.innerHTML = '<div class="grid-view grid-1" style="grid-template-columns:1fr">' + tileHTML(chId, 0) + '</div>' +
+    '<button class="btn" style="position:absolute;left:16px;top:16px;z-index:5" data-close-full>' + icon('x') + '退出全屏 · ' + escapeHtml(ch.name) + '</button>';
+  ov.addEventListener('click', e => { if (e.target.closest('[data-close-full]')) ov.remove(); });
+  document.body.appendChild(ov);
+  const onKey = e => { if (e.key === 'Escape') { ov.remove(); document.removeEventListener('keydown', onKey); } };
+  document.addEventListener('keydown', onKey);
+}
+
+/* 拖拽换位 */
+function bindDrag() {
+  const grid = $('#gridView');
+  let fromSlot = null;
+  grid.addEventListener('dragstart', e => {
+    const tile = e.target.closest('.tile');
+    if (!tile) return;
+    fromSlot = Number(tile.dataset.slot);
+    tile.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(fromSlot)); } catch (err) { }
+  });
+  grid.addEventListener('dragend', e => {
+    const tile = e.target.closest('.tile');
+    if (tile) tile.classList.remove('dragging');
+    $$('.tile.over', grid).forEach(t => t.classList.remove('over'));
+  });
+  grid.addEventListener('dragover', e => {
+    const tile = e.target.closest('.tile');
+    if (!tile) return;
+    e.preventDefault();
+    $$('.tile.over', grid).forEach(t => { if (t !== tile) t.classList.remove('over'); });
+    tile.classList.add('over');
+  });
+  grid.addEventListener('drop', e => {
+    const tile = e.target.closest('.tile');
+    if (!tile) return;
+    e.preventDefault();
+    const toSlot = Number(tile.dataset.slot);
+    if (fromSlot === null || fromSlot === toSlot) return;
+    const a = state.slots[fromSlot], b = state.slots[toSlot];
+    state.slots[fromSlot] = b; state.slots[toSlot] = a;
+    fromSlot = null;
+    renderGrid();
+    toast('画面位置已互换：' + (a ? chanById(a).name : '空') + ' ↔ ' + (b ? chanById(b).name : '空'));
+  });
+}
+
+/* ============ 录像回放 ============ */
+const PB_RENDER = function (sec) {
+  const chs = CH.filter(c => c.id !== 5).map(c => '<option value="' + c.id + '"' + (c.id === state.pb.ch ? ' selected' : '') + '>' + pad(c.id) + ' · ' + escapeHtml(c.name) + '</option>').join('');
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('film') + '录像回放</h1>' +
+    '<p>按通道与时间定位录像，时间轴自动标注连续录像与报警片段，支持 0.25×–16× 变速、单帧步进与片段筛选。</p></div>' +
+    '<div class="head-actions">' +
+      '<select class="select" style="width:auto" id="pbCh" aria-label="选择通道">' + chs + '</select>' +
+      '<input class="input mono" type="date" id="pbDate" value="' + state.pb.date + '" style="width:auto" aria-label="选择日期">' +
+    '</div></div>' +
+    '<div class="pb-shell">' +
+      '<div>' +
+        '<div class="player"><div class="scene" style="--h:' + (chanById(state.pb.ch).h) + '"></div>' +
+          '<div class="pb-osd"><div><div class="pb-clock" id="pbClock">12:30:00</div>' +
+            '<div class="pb-sub"><span id="pbChName">CH01 大门口</span><span id="pbRange">录制片段 08:00–12:00</span></div></div>' +
+            '<div class="pb-corner"><span class="chip warn" id="pbType">连续录像</span><span class="chip mute">1080P · 25fps</span></div>' +
+          '</div></div>' +
+        '<div class="pb-controls">' +
+          '<button class="btn btn-sm" data-pb="prevseg" aria-label="上一段">' + icon('skip-back') + '</button>' +
+          '<button class="btn btn-sm btn-primary" data-pb="toggle" id="pbToggle" aria-label="播放/暂停">' + icon('play') + '<span>播放</span></button>' +
+          '<button class="btn btn-sm" data-pb="nextseg" aria-label="下一段">' + icon('skip-forward') + '</button>' +
+          '<button class="btn btn-sm" data-pb="stepback" title="后退一帧">' + icon('chevron-left') + '1F</button>' +
+          '<button class="btn btn-sm" data-pb="stepfwd" title="前进一帧">1F' + icon('chevron-right') + '</button>' +
+          '<div class="grow">' +
+            '<span class="tiny muted mono" id="pbTime">12:30:00 / 全天</span>' +
+            '<select class="select" id="pbSpeed" style="width:92px" aria-label="播放倍速">' +
+              [0.25, 0.5, 1, 2, 4, 8, 16].map(s => '<option value="' + s + '"' + (s === 1 ? ' selected' : '') + '>' + s + '×</option>').join('') +
+            '</select>' +
+            '<button class="btn btn-sm" data-pb="export">' + icon('download') + '导出该时段</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="panel"><div class="panel-t">' + icon('layers') + '片段筛选</div><div class="panel-b" style="display:flex;flex-direction:column;gap:8px">' +
+          ['all|全部录像', 'cont|连续录像', 'motion|移动侦测', 'alarm|报警触发'].map(s => {
+            const [v, l] = s.split('|');
+            return '<button class="btn btn-sm' + (v === state.pb.filter ? ' btn-primary' : '') + '" data-pbfilter="' + v + '" style="justify-content:space-between">' + l +
+              '<span class="chip ' + (v === state.pb.filter ? 'warn' : 'mute') + '" data-cnt="' + v + '">0</span></button>';
+          }).join('') +
+        '</div></div>' +
+        '<div class="panel" style="margin-top:10px"><div class="panel-t">' + icon('clock') + '当日录像统计</div>' +
+          '<div class="panel-b" style="padding-top:6px">' +
+            '<div class="srow"><span>录像时长</span><b id="pbTotal">—</b></div>' +
+            '<div class="srow"><span>片段数量</span><b id="pbSegs">—</b></div>' +
+            '<div class="srow"><span>事件片段</span><b id="pbEvents">—</b></div>' +
+            '<div class="srow"><span>预计占用</span><b id="pbSize">—</b></div>' +
+            '<div class="srow"><span>存储位置</span><b class="tiny">/volume1</b></div>' +
+          '</div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tl">' +
+      '<div class="tl-legend">' +
+        '<span><i style="background:#3A4B59"></i>连续录像</span>' +
+        '<span><i style="background:#F0B64A"></i>移动侦测</span>' +
+        '<span><i style="background:#FF6B70"></i>报警触发</span>' +
+        '<span class="muted tiny" style="margin-left:auto">点击或拖动时间轴定位 · 支持鼠标滚轮微调</span>' +
+      '</div>' +
+      '<div class="tl-ruler" id="tlRuler"></div>' +
+      '<div class="tl-rows" id="tlRows"></div>' +
+      '<div class="tl-playhead" id="tlHead" style="--p:.52"><i></i><span class="tl-now" id="tlNow">12:30</span></div>' +
+    '</div>';
+  renderRuler();
+  renderTimeline();
+  bindPb();
+};
+
+function renderRuler() {
+  const r = $('#tlRuler');
+  let h = '';
+  for (let i = 0; i <= 24; i += 1) {
+    if (i % 2 !== 0) continue;
+    h += '<span style="left:' + (i / 24 * 100) + '%">' + pad(i) + ':00</span>';
+  }
+  r.innerHTML = h;
+}
+function pbSegs() { return buildSegments(state.pb.ch, state.pb.date); }
+function renderTimeline() {
+  const { cont, events } = pbSegs();
+  const f = state.pb.filter;
+  const showCont = f === 'all' || f === 'cont';
+  const showEv = f === 'all' || f === 'motion' || f === 'alarm';
+  const contHTML = cont.filter(() => true).map(s => {
+    const left = s.s / 1440 * 100, w = (s.e - s.s) / 1440 * 100;
+    return '<button class="tseg tseg-cont" style="left:' + left + '%;width:' + w + '%" data-seek="' + s.s + '" aria-label="连续录像 ' + minToStr(s.s) + '"></button>';
+  }).join('');
+  const evHTML = events.filter(e => f === 'all' || e.type === f).map(s => {
+    const left = s.s / 1440 * 100;
+    const w = Math.max((s.e - s.s) / 1440 * 100, 0.45);
+    return '<button class="tseg tseg-' + s.type + '" style="left:' + left + '%;width:' + w + '%" data-seek="' + s.s + '" aria-label="' + (s.type === 'alarm' ? '报警' : '移动侦测') + ' ' + minToStr(s.s) + '"></button>';
+  }).join('');
+  $('#tlRows').innerHTML =
+    '<div class="tl-row" data-lane="0"><span class="tl-row-label">连续</span>' + (showCont ? contHTML : '<span class="tl-empty" style="inset:2px;font-size:10px">已隐藏</span>') + '</div>' +
+    '<div class="tl-row" data-lane="1"><span class="tl-row-label">事件</span>' + (showEv ? evHTML : '<span class="tl-empty" style="inset:2px;font-size:10px">已隐藏</span>') + '</div>';
+
+  const total = cont.reduce((a, s) => a + (s.e - s.s), 0);
+  const hh = Math.floor(total / 60), mm = total % 60;
+  $('#pbTotal').textContent = hh + ' 小时 ' + mm + ' 分';
+  $('#pbSegs').textContent = cont.length + ' 段';
+  $('#pbEvents').textContent = events.length + ' 段';
+  $('#pbSize').textContent = (total * 0.0185).toFixed(1) + ' GB';
+  const cnt = { all: cont.length + events.length, cont: cont.length, motion: events.filter(e => e.type === 'motion').length, alarm: events.filter(e => e.type === 'alarm').length };
+  Object.keys(cnt).forEach(k => { const el = $('[data-cnt="' + k + '"]'); if (el) el.textContent = cnt[k]; });
+  updatePlayhead();
+}
+const minToStr = m => pad(Math.floor(m / 60)) + ':' + pad(Math.floor(m % 60));
+function pbClockStr() {
+  const totalSec = Math.round(state.pb.t * 60);
+  return pad(Math.floor(totalSec / 3600)) + ':' + pad(Math.floor(totalSec / 60) % 60) + ':' + pad(totalSec % 60);
+}
+function updatePlayhead() {
+  const pct = state.pb.t / 1440;
+  const head = $('#tlHead');
+  if (head) head.style.setProperty('--p', String(pct));
+  const now = $('#tlNow');
+  if (now) now.textContent = minToStr(state.pb.t);
+  const clock = $('#pbClock');
+  if (clock) clock.textContent = pbClockStr();
+  const pt = $('#pbTime');
+  if (pt) pt.textContent = pbClockStr() + ' / 全天';
+  const range = $('#pbRange');
+  if (range) {
+    const { cont } = pbSegs();
+    const hit = cont.find(s => state.pb.t >= s.s && state.pb.t <= s.e);
+    range.textContent = hit ? '片段 ' + minToStr(hit.s) + '–' + minToStr(hit.e) : '该时刻无录像';
+  }
+  const chName = $('#pbChName');
+  if (chName) { const c = chanById(state.pb.ch); chName.textContent = 'CH' + pad(c.id) + ' ' + c.name; }
+  const type = $('#pbType');
+  if (type) {
+    const { events } = pbSegs();
+    const ev = events.find(e => state.pb.t >= e.s && state.pb.t <= e.e);
+    type.textContent = ev ? (ev.type === 'alarm' ? '报警触发录像' : '移动侦测录像') : '连续录像';
+    type.className = 'chip ' + (ev ? (ev.type === 'alarm' ? 'bad' : 'warn') : 'mute');
+  }
+  const scene = $('.player .scene');
+  if (scene) scene.style.setProperty('--h', chanById(state.pb.ch).h);
+}
+let pbTimer = null;
+function bindPb() {
+  $('#pbCh').addEventListener('change', e => {
+    state.pb.ch = Number(e.target.value);
+    state.pb.t = 750;
+    renderTimeline(); updatePlayhead();
+  });
+  $('#pbDate').addEventListener('change', e => {
+    state.pb.date = e.target.value || '2026-12-07';
+    renderTimeline(); updatePlayhead();
+    toast('已切换日期 ' + state.pb.date);
+  });
+  $('#pbSpeed').addEventListener('change', e => {
+    state.pb.speed = Number(e.target.value);
+    toast('播放倍速 ' + state.pb.speed + '×');
+  });
+  document.addEventListener('click', e => {
+    const seg = e.target.closest('.tseg');
+    if (seg) { state.pb.t = Number(seg.dataset.seek) + 0.05; updatePlayhead(); return; }
+    const f = e.target.closest('[data-pbfilter]');
+    if (f) {
+      state.pb.filter = f.dataset.pbfilter;
+      $$('[data-pbfilter]').forEach(b => {
+        const on = b.dataset.pbfilter === state.pb.filter;
+        b.classList.toggle('btn-primary', on);
+        const c = b.querySelector('[data-cnt]');
+        if (c) c.classList.toggle('warn', on);
+        if (c) c.classList.toggle('mute', !on);
+      });
+      renderTimeline();
+      return;
+    }
+    const btn = e.target.closest('[data-pb]');
+    if (!btn) return;
+    const a = btn.dataset.pb;
+    if (a === 'toggle') {
+      state.pb.playing = !state.pb.playing;
+      const b = $('#pbToggle');
+      b.innerHTML = state.pb.playing ? icon('pause') + '<span>暂停</span>' : icon('play') + '<span>播放</span>';
+      if (state.pb.playing) {
+        pbTimer = setInterval(() => {
+          state.pb.t += (0.1 * state.pb.speed) / 60;
+          if (state.pb.t >= 1440) { state.pb.t = 1440; stopPb(); }
+          updatePlayhead();
+        }, 100);
+      } else stopPb();
+    }
+    if (a === 'stepfwd') { state.pb.t = Math.min(1440, state.pb.t + (1 / 25) / 60); updatePlayhead(); }
+    if (a === 'stepback') { state.pb.t = Math.max(0, state.pb.t - (1 / 25) / 60); updatePlayhead(); }
+    if (a === 'prevseg' || a === 'nextseg') {
+      const { cont } = pbSegs();
+      const dir = a === 'nextseg' ? 1 : -1;
+      const arr = dir > 0 ? cont.filter(s => s.s > state.pb.t) : cont.filter(s => s.e < state.pb.t);
+      const target = dir > 0 ? arr[0] : arr[arr.length - 1];
+      if (target) { state.pb.t = dir > 0 ? target.s + 0.1 : target.e - 0.1; updatePlayhead(); }
+      else toast('已是当日' + (dir > 0 ? '最后' : '第一') + '段录像', 'warn');
+    }
+    if (a === 'export') { go('export'); toast('已带入回放时段，请确认导出范围'); }
+  });
+  /* 时间轴点击 / 拖动定位 */
+  const rows = $('#tlRows');
+  const seek = e => {
+    const box = rows.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+    state.pb.t = ratio * 1440;
+    updatePlayhead();
+  };
+  let dragging = false;
+  rows.addEventListener('pointerdown', e => {
+    dragging = true; rows.setPointerCapture(e.pointerId); seek(e); stopPb();
+  });
+  rows.addEventListener('pointermove', e => { if (dragging) seek(e); });
+  rows.addEventListener('pointerup', e => { dragging = false; try { rows.releasePointerCapture(e.pointerId); } catch (err) { } });
+}
+function stopPb() {
+  state.pb.playing = false;
+  if (pbTimer) { clearInterval(pbTimer); pbTimer = null; }
+  const b = $('#pbToggle');
+  if (b) b.innerHTML = icon('play') + '<span>播放</span>';
+}
+PAGE_RENDER.playback = PB_RENDER;
+
+/* ============ 录像导出 ============ */
+PAGE_RENDER.export = function (sec) {
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('download') + '录像导出</h1>' +
+    '<p>后台在 NAS 上按任务打包转码为 MP4，任务队列实时回显进度，完成后可直接在浏览器下载或从共享文件夹取回。</p></div>' +
+    '<div class="head-actions"><button class="btn" data-exdir>' + icon('folder') + '/volume1/share/export</button>' +
+    '<button class="btn btn-primary" data-exnew>' + icon('plus') + '新建导出任务</button></div></div>' +
+    '<div class="split"><div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('list') + '导出任务队列</h3>' +
+        '<div class="right"><span class="chip mute" id="exCount">3 个任务</span></div></div>' +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+          '<th>任务</th><th>通道</th><th>时间范围</th><th>格式</th><th>体积</th><th style="width:150px">进度</th><th>状态</th><th></th>' +
+        '</tr></thead><tbody id="exBody"></tbody></table></div>' +
+      '</div>' +
+      '<div class="note" style="margin-top:12px">' + icon('server') +
+        '<span>转码由 NAS 侧 ffmpeg 以 <b>copy 优先、必要时转码</b> 方式执行，单任务并发 1 路以控制 CPU 占用；导出文件与配套截图写入目标共享文件夹，不占用录像主目录配额。</span></div>' +
+    '</div>' +
+    '<div class="card"><div class="card-head"><h3>' + icon('sliders') + '导出默认设置</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:12px">' +
+      '<div class="field"><label>转码容器</label><select class="select"><option>MP4 (H.264 + AAC)</option><option>MP4 (H.265 原码)</option><option>MKV (无损封装)</option></select></div>' +
+      '<div class="field"><label>输出目录</label><input class="input mono" value="/volume1/share/export" readonly></div>' +
+      '<div class="srow"><span>同步导出截图</span><button class="switch" role="switch" aria-checked="true" data-toggle="snapx" aria-label="同步导出截图"></button></div>' +
+      '<div class="srow"><span>导出后保留原录像</span><button class="switch" role="switch" aria-checked="true" data-toggle="keep" aria-label="保留原录像"></button></div>' +
+      '<div class="srow"><span>下载带宽限制</span><b>不限速</b></div>' +
+    '</div></div></div>';
+  renderExports();
+  $('#exBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-ex]');
+    if (!b) return;
+    const id = b.dataset.ex, act = b.dataset.act;
+    const task = state.exports.find(t => t.id === id);
+    if (!task) return;
+    if (act === 'dl') toast('演示环境不产生真实文件：实际部署时此处返回 ' + task.path + '/' + task.id + '.mp4');
+    if (act === 'del') { state.exports = state.exports.filter(t => t.id !== id); renderExports(); toast('任务 ' + id + ' 已移除'); }
+    if (act === 'retry') { task.status = 'queue'; task.progress = 0; renderExports(); toast('任务 ' + id + ' 已重新排队'); }
+  });
+  startExportTicker();
+};
+function renderExports() {
+  const body = $('#exBody');
+  if (!body) return;
+  const map = { done: ['ok', '已完成'], running: ['warn', '转码中'], queue: ['mute', '排队中'], fail: ['bad', '失败'] };
+  body.innerHTML = state.exports.map(t => {
+    const [cls, label] = map[t.status] || ['mute', '未知'];
+    let act = '';
+    if (t.status === 'done') act = '<button class="btn btn-sm" data-ex="' + t.id + '" data-act="dl">' + icon('download') + '下载</button><button class="btn btn-sm btn-ghost" data-ex="' + t.id + '" data-act="del" aria-label="移除">' + icon('x') + '</button>';
+    if (t.status === 'running') act = '<button class="btn btn-sm btn-ghost" data-ex="' + t.id + '" data-act="del">取消</button>';
+    if (t.status === 'queue') act = '<button class="btn btn-sm btn-ghost" data-ex="' + t.id + '" data-act="del">取消</button>';
+    return '<tr><td class="num"><b>' + t.id + '</b></td><td>' + escapeHtml(t.ch) + '</td><td class="num tiny">' + t.range + '</td>' +
+      '<td class="tiny">' + t.fmt + (t.snap ? ' <span class="chip mute">含截图</span>' : '') + '</td>' +
+      '<td class="num">' + t.size + '</td>' +
+      '<td><div class="prog' + (t.status === 'done' ? ' done' : '') + '"><i style="width:' + t.progress + '%"></i></div>' +
+        '<span class="tiny muted mono">' + t.progress + '%</span></td>' +
+      '<td><span class="chip ' + cls + '">' + label + '</span></td>' +
+      '<td><div class="acts">' + act + '</div></td></tr>';
+  }).join('') || '<tr><td colspan="8"><div class="empty">' + icon('download') + '暂无导出任务</div></td></tr>';
+  const c = $('#exCount');
+  if (c) c.textContent = state.exports.length + ' 个任务';
+}
+let exTimer = null;
+function startExportTicker() {
+  if (exTimer) return;
+  exTimer = setInterval(() => {
+    let changed = false;
+    const running = state.exports.filter(t => t.status === 'running').length;
+    const firstQueue = state.exports.find(t => t.status === 'queue');
+    if (running < 1 && firstQueue) { firstQueue.status = 'running'; changed = true; }
+    state.exports.forEach(t => {
+      if (t.status !== 'running') return;
+      t.progress = Math.min(100, t.progress + 3 + Math.round(Math.random() * 5));
+      if (t.progress >= 100) { t.status = 'done'; t.progress = 100; toast('导出任务 ' + t.id + ' 完成，可在浏览器下载'); }
+      changed = true;
+    });
+    if (changed && state.page === 'export') renderExports();
+    if (!state.exports.some(t => t.status !== 'done' && t.status !== 'fail') && exTimer) {
+      clearInterval(exTimer); exTimer = null;
+    }
+  }, 1400);
+}
+/* 新建导出任务 */
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-exnew]')) return;
+  const chOpts = CH.map(c => '<option value="' + c.id + '">' + pad(c.id) + ' · ' + escapeHtml(c.name) + '</option>').join('');
+  modal('新建导出任务',
+    '<div style="display:flex;flex-direction:column;gap:12px">' +
+      '<div class="field"><label>选择通道</label><select class="select" id="exCh">' + chOpts + '</select></div>' +
+      '<div class="grid-2" style="gap:10px">' +
+        '<div class="field"><label>开始时间</label><input class="input mono" type="datetime-local" id="exStart" value="2026-12-07T08:00"></div>' +
+        '<div class="field"><label>结束时间</label><input class="input mono" type="datetime-local" id="exEnd" value="2026-12-07T12:00"></div>' +
+      '</div>' +
+      '<div class="field"><label>输出格式</label><select class="select"><option>MP4 (H.264 + AAC)</option><option>MP4 (H.265 原码)</option><option>MKV (无损封装)</option></select></div>' +
+      '<div class="srow"><span>同步导出该时段截图（每 60 秒一张）</span><button class="switch" role="switch" aria-checked="true" id="exSnap" aria-label="同步导出截图"></button></div>' +
+      '<div class="field"><label>目标目录</label><input class="input mono" value="/volume1/share/export" readonly></div>' +
+    '</div>',
+    '<button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" data-close id="exSubmit">' + icon('download') + '开始转码导出</button>');
+  $('#exSubmit').addEventListener('click', () => {
+    const chId = Number($('#exCh').value);
+    const id = 'EX-' + (state.exportSeq++);
+    const fmtRange = v => (v || '').replace('T', ' ').slice(5, 16);
+    const range = fmtRange($('#exStart').value) + ' → ' + (fmtRange($('#exEnd').value).slice(6) || '');
+    state.exports.unshift({
+      id, ch: chanById(chId).name, range: range, fmt: 'MP4 (H.264)', size: '计算中',
+      status: 'queue', progress: 0, path: '/volume1/share/export', snap: $('#exSnap').getAttribute('aria-checked') === 'true'
+    });
+    renderExports();
+    startExportTicker();
+    toast('任务 ' + id + ' 已提交，后台开始转码');
+  });
+  const snap = $('#exSnap');
+  if (snap) snap.addEventListener('click', () => snap.setAttribute('aria-checked', snap.getAttribute('aria-checked') === 'true' ? 'false' : 'true'));
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-exdir]')) toast('导出目录来自 NAS 共享文件夹挂载，可在存储管理中修改');
+});
+
+/* ============ 设备管理 ============ */
+PAGE_RENDER.devices = function (sec) {
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('camera') + '设备管理</h1>' +
+    '<p>ONVIF / RTSP 双协议接入海康、大华、宇视、TP-LINK 等主流 IPC，支持局域网一键搜索、批量添加与 RTSP 手填。</p></div>' +
+    '<div class="head-actions"><button class="btn" data-devscan>' + icon('wifi') + '局域网搜索</button>' +
+    '<button class="btn" data-devbatch>' + icon('layers') + '批量添加</button>' +
+    '<button class="btn btn-primary" data-devmanual>' + icon('plus') + '手动添加 RTSP</button></div></div>' +
+    '<div id="devScanBox"></div>' +
+    '<div class="grid-4" style="margin-bottom:12px">' +
+      '<div class="card kpi"><span class="k-label">' + icon('camera') + '接入通道</span><span class="k-val">' + CH.length + '<small>路</small></span><span class="k-sub">已绑定 ' + CH.length + ' 台 IPC</span></div>' +
+      '<div class="card kpi"><span class="k-label">' + icon('check') + '在线通道</span><span class="k-val">' + CH.filter(c => c.status !== 'offline').length + '<small>/ ' + CH.length + '</small></span><span class="k-sub">断线自动重连已开启</span></div>' +
+      '<div class="card kpi"><span class="k-label">' + icon('activity') + '总码率</span><span class="k-val">' + (CH.reduce((a, c) => a + c.kbps, 0) / 1000).toFixed(1) + '<small>Mbps</small></span><span class="k-sub">主码流合计</span></div>' +
+      '<div class="card kpi"><span class="k-label">' + icon('refresh-cw') + '协议分布</span><span class="k-val">5<small>ONVIF</small> 3<small>RTSP</small></span><span class="k-sub">自动识别设备型号</span></div>' +
+    '</div>' +
+    '<div class="card"><div class="card-head"><h3>' + icon('list') + '通道列表</h3>' +
+      '<div class="right"><input class="input" placeholder="搜索名称 / IP" id="devSearch" style="width:180px" aria-label="搜索设备"></div></div>' +
+      '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+        '<th>通道</th><th>名称</th><th>厂商 / 型号</th><th>IP 地址</th><th>协议</th><th>分辨率</th><th>码率</th><th>状态</th><th></th>' +
+      '</tr></thead><tbody id="devBody"></tbody></table></div></div>';
+  renderDevices();
+  $('#devSearch').addEventListener('input', e => renderDevices(e.target.value.trim()));
+};
+function renderDevices(q = '') {
+  const body = $('#devBody');
+  if (!body) return;
+  const rows = CH.filter(c => !q || c.name.includes(q) || c.ip.includes(q) || c.brand.includes(q));
+  body.innerHTML = rows.map(c => {
+    const off = c.status === 'offline';
+    return '<tr><td class="num">CH' + pad(c.id) + '</td><td><b>' + escapeHtml(c.name) + '</b></td>' +
+      '<td class="tiny">' + c.brand + ' <span class="muted">' + c.model + '</span></td>' +
+      '<td class="num">' + c.ip + '</td><td><span class="chip mute">' + c.proto + '</span></td>' +
+      '<td class="num tiny">' + c.res + '</td><td class="num tiny">' + (off ? '—' : c.kbps + ' kbps') + '</td>' +
+      '<td><span class="chip ' + (off ? 'bad' : (c.status === 'rec' ? 'warn' : 'ok')) + '">' + (off ? '离线重连' : (c.status === 'rec' ? '录像中' : '在线')) + '</span></td>' +
+      '<td><div class="acts"><button class="btn btn-sm" data-devcfg="' + c.id + '">配置</button></div></td></tr>';
+  }).join('') || '<tr><td colspan="9"><div class="empty">' + icon('search') + '没有匹配的设备</div></td></tr>';
+}
+document.addEventListener('click', e => {
+  const cfg = e.target.closest('[data-devcfg]');
+  if (cfg) { openDevDrawer(Number(cfg.dataset.devcfg)); return; }
+  if (e.target.closest('[data-devscan]')) { runScan(); return; }
+  if (e.target.closest('[data-devbatch]')) {
+    modal('批量添加设备',
+      '<div style="display:flex;flex-direction:column;gap:12px">' +
+      '<div class="note">' + icon('alert-triangle') + '<span>批量添加将按 IP 段顺序扫描 ONVIF 设备，默认使用 <b>admin / 空密码</b> 探测；建议逐台确认凭据。</span></div>' +
+      '<div class="grid-2" style="gap:10px"><div class="field"><label>起始 IP</label><input class="input mono" value="192.168.1.100"></div>' +
+      '<div class="field"><label>结束 IP</label><input class="input mono" value="192.168.1.140"></div></div>' +
+      '<div class="field"><label>统一用户名 / 密码</label><input class="input mono" value="admin / ••••••"></div>' +
+      '<div class="field"><label>添加后录像策略</label><select class="select"><option>沿用全局默认（定时 + 移动侦测）</option><option>仅移动侦测录像</option><option>不录像，仅预览</option></select></div></div>',
+      '<button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" data-close id="batchGo">开始扫描并添加</button>');
+    $('#batchGo').addEventListener('click', () => { toast('已提交 41 个地址的批量探测任务'); runScan(); });
+    return;
+  }
+  if (e.target.closest('[data-devmanual]')) {
+    modal('手动添加 RTSP 设备',
+      '<div style="display:flex;flex-direction:column;gap:12px">' +
+      '<div class="field"><label>通道名称</label><input class="input" value="新增通道"></div>' +
+      '<div class="field"><label>RTSP 地址</label><input class="input mono" value="rtsp://admin:pass@192.168.1.108:554/Streaming/Channels/101">' +
+      '<span class="hint">海康 /Streaming/Channels/101 · 大华 /cam/realmonitor?channel=1&amp;subtype=0 · 宇视 /media/video1</span></div>' +
+      '<div class="grid-2" style="gap:10px"><div class="field"><label>传输协议</label><select class="select"><option>TCP（推荐）</option><option>UDP</option></select></div>' +
+      '<div class="field"><label>解码方式</label><select class="select"><option>转封装（低 CPU）</option><option>服务端转码</option></select></div></div>' +
+      '<div class="field"><label>录像策略</label><select class="select"><option>定时 08:00–20:00 + 移动侦测</option><option>7×24 连续录像</option><option>仅报警录像</option></select></div></div>',
+      '<button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" data-close id="manualGo">测试并添加</button>');
+    $('#manualGo').addEventListener('click', () => toast('RTSP 探测成功，通道已添加到 CH09'));
+    return;
+  }
+  if (e.target.closest('[data-add-disc]')) {
+    const ip = e.target.closest('[data-add-disc]').dataset.addDisc;
+    toast('已添加 ' + ip + '，正在创建录像任务');
+    return;
+  }
+});
+function runScan() {
+  const box = $('#devScanBox');
+  if (!box) return;
+  box.innerHTML = '<div class="card" style="margin-bottom:12px"><div class="card-body">' +
+    '<div class="scanning"><span class="spin"></span>正在通过 ONVIF WS-Discovery 广播探测 192.168.1.0/24 …</div></div></div>';
+  setTimeout(() => {
+    box.innerHTML = '<div class="card" style="margin-bottom:12px"><div class="card-head"><h3>' + icon('wifi') + '发现 ' + DISCOVERED.length + ' 台未接入设备</h3>' +
+      '<div class="right"><span class="chip ok">扫描完成</span><button class="iconbtn" data-devscan aria-label="重新扫描">' + icon('refresh-cw') + '</button></div></div>' +
+      '<div class="card-body"><div class="disco">' + DISCOVERED.map(d =>
+        '<div class="disco-item"><i class="dot"></i><div><b>' + d.brand + ' ' + d.model + '</b><div class="meta">' + d.ip + ' · ' + d.proto + ' · ' + d.mac + '</div></div>' +
+        '<button class="btn btn-sm btn-primary" data-add-disc="' + d.ip + '">' + icon('plus') + '添加</button></div>').join('') +
+      '</div></div></div>';
+  }, 1600);
+}
+function openDevDrawer(id) {
+  const c = chanById(id);
+  const d = document.createElement('div');
+  d.className = 'drawer';
+  d.innerHTML = '<div class="drawer-h">' + icon('sliders') + '<b>通道配置 · CH' + pad(c.id) + ' ' + escapeHtml(c.name) + '</b>' +
+    '<button class="iconbtn" style="margin-left:auto" data-dclose aria-label="关闭">' + icon('x') + '</button></div>' +
+    '<div class="drawer-b">' +
+      '<div class="grid-2" style="gap:10px">' +
+        '<div class="field"><label>码流类型</label><select class="select"><option>主码流（高清录像）</option><option>子码流（预览 / 弱网）</option></select></div>' +
+        '<div class="field"><label>分辨率</label><select class="select"><option>' + c.res + '</option><option>1920×1080</option><option>1280×720</option></select></div>' +
+      '</div>' +
+      '<div class="grid-2" style="gap:10px">' +
+        '<div class="field"><label>帧率 / 码率</label><input class="input mono" value="' + (c.fps || 25) + ' fps · ' + (c.kbps || 2048) + ' kbps"></div>' +
+        '<div class="field"><label>编码格式</label><select class="select"><option>H.265（省空间）</option><option>H.264</option></select></div>' +
+      '</div>' +
+      '<div class="field"><label>OSD 叠加</label><input class="input" value="' + escapeHtml(c.name) + ' · %Y-%m-%d %H:%M:%S"></div>' +
+      '<div class="srow"><span>显示通道名称</span><button class="switch" role="switch" aria-checked="true" aria-label="显示通道名称"></button></div>' +
+      '<div class="srow"><span>显示时间水印</span><button class="switch" role="switch" aria-checked="true" aria-label="显示时间水印"></button></div>' +
+      '<div class="srow"><span>移动侦测</span><button class="switch" role="switch" aria-checked="true" aria-label="移动侦测"></button></div>' +
+      '<div class="srow"><span>音频采集（G.711）</span><button class="switch" role="switch" aria-checked="' + (c.audio ? 'true' : 'false') + '" aria-label="音频采集"></button></div>' +
+      '<div class="srow"><span>断线自动重连</span><button class="switch" role="switch" aria-checked="true" aria-label="自动重连"></button></div>' +
+      '<div class="field"><label>录像策略</label><select class="select"><option>定时 08:00–20:00 + 移动侦测</option><option>7×24 连续录像</option><option>仅报警触发</option></select></div>' +
+      '<div class="note warn">' + icon('alert-triangle') + '<span>修改分辨率或编码会触发该通道重新拉流，约中断 3–5 秒。</span></div>' +
+    '</div>' +
+    '<div class="drawer-f"><button class="btn btn-ghost" data-dclose>取消</button><button class="btn btn-primary" data-dsave>保存并应用</button></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click', e => {
+    if (e.target.closest('[data-dclose]')) d.remove();
+    if (e.target.closest('[data-dsave]')) { d.remove(); toast('CH' + pad(id) + ' 配置已下发，正在重新拉流'); }
+    const sw = e.target.closest('.switch');
+    if (sw) sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+  });
+}
+
+/* ============ 存储管理 ============ */
+PAGE_RENDER.storage = function (sec) {
+  const total = DISKS.reduce((a, d) => a + d.total, 0);
+  const used = DISKS.reduce((a, d) => a + d.used, 0);
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('hard-drive') + '存储管理</h1>' +
+    '<p>录像直接写入 NAS 磁盘卷与共享文件夹，按容量阈值自动覆盖最旧录像，多盘轮巡均衡写入。</p></div>' +
+    '<div class="head-actions"><button class="btn" data-diskcheck>' + icon('refresh-cw') + '重新检测磁盘</button>' +
+    '<button class="btn btn-primary" data-disk-save>' + icon('check') + '保存策略</button></div></div>' +
+    '<div class="grid-4" style="margin-bottom:14px">' +
+      '<div class="card kpi"><span class="k-label">' + icon('hard-drive') + '总容量</span><span class="k-val">' + total.toFixed(1) + '<small>TB</small></span><span class="k-sub">3 个存储位置</span></div>' +
+      '<div class="card kpi"><span class="k-label">' + icon('database') + '已用空间</span><span class="k-val">' + used.toFixed(2) + '<small>TB</small></span><span class="k-sub">占用 ' + (used / total * 100).toFixed(0) + '%</span></div>' +
+      '<div class="card kpi"><span class="k-label">' + icon('clock') + '剩余可录</span><span class="k-val">' + ((total - used) / 0.62).toFixed(0) + '<small>天</small></span><span class="k-sub">按当前 7 路 2048kbps 估算</span></div>' +
+      '<div class="card kpi"><span class="k-label">' + icon('alert-triangle') + '告警阈值</span><span class="k-val">90<small>%</small></span><span class="k-sub">触发自动覆盖 + 告警</span></div>' +
+    '</div>' +
+    '<div class="split"><div class="card"><div class="card-head"><h3>' + icon('hard-drive') + '存储位与磁盘状态</h3>' +
+      '<div class="right"><span class="chip ok">SMART 正常</span></div></div><div class="card-body" style="display:flex;flex-direction:column;gap:12px">' +
+      DISKS.map(d => {
+        const pct = d.used / d.total * 100;
+        const cls = pct > 88 ? 'bad' : pct > 70 ? '' : 'ok';
+        return '<div class="disk" style="border:1px solid var(--line);border-radius:8px">' +
+          '<div class="disk-top">' + icon('hard-drive') + '<b>' + d.name + '</b><span class="chip mute">' + d.role + '</span>' +
+            '<span class="chip ' + (d.health === '正常' ? 'ok' : 'bad') + '" style="margin-left:auto">' + d.health + '</span></div>' +
+          '<div class="mono tiny muted">' + d.vol + ' · ' + d.kind + ' · SMART ' + d.smart + '</div>' +
+          '<div class="disk-bar"><i style="width:' + pct + '%;background:' + (pct > 88 ? 'linear-gradient(90deg,#C13A3E,#FF5A5F)' : 'linear-gradient(90deg,#E39A1F,#FFD782)') + '"></i></div>' +
+          '<div class="disk-legend"><span>' + d.used.toFixed(2) + ' TB 已用</span><span>' + (d.total - d.used).toFixed(2) + ' TB 可用 / 共 ' + d.total + ' TB</span></div>' +
+        '</div>';
+      }).join('') +
+    '</div></div>' +
+    '<div class="card"><div class="card-head"><h3>' + icon('settings') + '录像策略</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:12px">' +
+      '<div class="field"><label>录像保存目录</label><input class="input mono" value="/volume1/nvr_rec" readonly></div>' +
+      '<div class="field"><label>覆盖策略</label><select class="select"><option>磁盘满自动覆盖最旧录像（推荐）</option><option>停止录像并告警</option><option>仅保留最近 30 天</option></select></div>' +
+      '<div class="field"><label>多盘轮巡</label><select class="select"><option>按通道顺序轮巡写入</option><option>按剩余空间最大优先</option><option>关闭（仅单卷写入）</option></select></div>' +
+      '<div class="srow"><span>磁盘满自动覆盖</span><button class="switch" role="switch" aria-checked="true" aria-label="磁盘满自动覆盖"></button></div>' +
+      '<div class="srow"><span>空间告警推送</span><button class="switch" role="switch" aria-checked="true" aria-label="空间告警"></button></div>' +
+      '<div class="srow"><span>录像分片时长</span><b>10 分钟</b></div>' +
+      '<div class="srow"><span>预录 / 后录</span><b>5s / 10s</b></div>' +
+      '<div class="note">' + icon('alert-triangle') + '<span>写入采用分段文件 + SQLite 索引，断电后仅损坏当前分片，不影响历史回放。</span></div>' +
+    '</div></div></div>';
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-diskcheck]')) toast('磁盘检测完成：3 个存储位在线，SMART 全部通过');
+  if (e.target.closest('[data-disk-save]')) toast('存储策略已保存并热生效');
+});
+
+/* ============ 报警中心 ============ */
+PAGE_RENDER.alarms = function (sec) {
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('bell') + '报警中心</h1>' +
+    '<p>移动侦测、越界、视频遮挡与硬盘告警统一汇总，弹窗实时提示并自动保存报警快照。</p></div>' +
+    '<div class="head-actions"><button class="btn" data-alarm-demo>' + icon('bell') + '模拟报警弹窗</button>' +
+    '<button class="btn btn-primary" data-alarm-all>' + icon('check') + '全部确认</button></div></div>' +
+    '<div class="grid-3" id="alarmGrid">' + ALARMS.map(a => {
+      const ack = state.alarmAck[a.id] || a.ack;
+      return '<div class="alarm-card"><div class="alarm-shot"><div class="scene" style="--h:' + a.h + '"></div>' +
+        '<span class="tp"><span class="chip ' + (ack ? 'mute' : 'bad') + '">' + (ack ? '已确认' : '未处理') + '</span></span>' +
+        '<span class="stamp">' + a.id + ' · ' + a.time.replace('今天 ', '') + '</span></div>' +
+        '<div class="alarm-b"><b>' + a.type + ' · ' + a.ch + '</b>' +
+          '<div class="meta"><span>' + a.time + '</span>' + (a.conf ? '<span>置信度 ' + a.conf + '%</span>' : '') + '</div>' +
+          '<div style="display:flex;gap:6px;margin-top:2px">' +
+            '<button class="btn btn-sm" data-alarm-ack="' + a.id + '">' + icon('check') + '确认</button>' +
+            '<button class="btn btn-sm btn-ghost" data-alarm-shot="' + a.id + '">' + icon('image') + '看快照</button>' +
+          '</div></div></div>';
+    }).join('') + '</div>';
+};
+document.addEventListener('click', e => {
+  const ack = e.target.closest('[data-alarm-ack]');
+  if (ack) { state.alarmAck[ack.dataset.alarmAck] = true; toast('报警 ' + ack.dataset.alarmAck + ' 已确认'); PAGE_RENDER.alarms($('#pg-alarms')); return; }
+  if (e.target.closest('[data-alarm-all]')) {
+    ALARMS.forEach(a => state.alarmAck[a.id] = true);
+    PAGE_RENDER.alarms($('#pg-alarms'));
+    toast('全部报警已确认，仍有 ' + 0 + ' 条待处理');
+    return;
+  }
+  const shot = e.target.closest('[data-alarm-shot]');
+  if (shot) {
+    const a = ALARMS.find(x => x.id === shot.dataset.alarmShot);
+    modal('报警快照 · ' + a.id,
+      '<div style="aspect-ratio:16/9;border-radius:8px;overflow:hidden;position:relative;border:1px solid var(--line)">' +
+        '<div class="scene" style="--h:' + a.h + '"></div>' +
+        '<div style="position:absolute;inset:0;z-index:2;padding:10px;background:linear-gradient(180deg,rgba(4,7,10,.5),transparent 40%,rgba(4,7,10,.7));display:flex;flex-direction:column;justify-content:space-between">' +
+          '<div class="mono tiny" style="color:#DDE7EE">' + a.ch + ' · ' + a.type + '</div>' +
+          '<div class="mono tiny" style="color:#DDE7EE">' + a.time + '</div></div></div>' +
+      '<div class="srow" style="margin-top:10px"><span>快照路径</span><b class="tiny">/volume1/nvr_snap/2026-12-07/' + a.id + '.jpg</b></div>',
+      '<button class="btn btn-ghost" data-close>关闭</button><button class="btn btn-primary" data-close>下载快照</button>');
+    return;
+  }
+  if (e.target.closest('[data-alarm-demo]')) {
+    modal('移动侦测报警',
+      '<div class="note warn" style="margin-bottom:12px">' + icon('bell') + '<span>实时报警将以此弹窗推送到所有开启“报警提示”的账号，并伴随提示音。</span></div>' +
+      '<div style="display:flex;gap:12px;align-items:flex-start">' +
+        '<div style="width:150px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;position:relative;flex:none"><div class="scene" style="--h:24"></div></div>' +
+        '<div style="font-size:12px;line-height:1.9"><div><span class="muted">通道</span> CH04 收银区</div>' +
+        '<div><span class="muted">类型</span> 移动侦测</div><div><span class="muted">时间</span> 今天 14:22:07</div>' +
+        '<div><span class="muted">置信度</span> 92%</div></div></div>',
+      '<button class="btn btn-ghost" data-close>忽略</button><button class="btn btn-primary" data-close>确认并查看录像</button>', 'alarm-dialog');
+  }
+});
+
+/* ============ 日志中心 ============ */
+PAGE_RENDER.logs = function (sec) {
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('list') + '日志中心</h1>' +
+    '<p>设备上下线、录像启停、导出、登录与报警记录统一入库，最多保留 180 天，支持按类型与关键字检索。</p></div>' +
+    '<div class="head-actions"><button class="btn" data-logexp>' + icon('download') + '导出日志 CSV</button></div></div>' +
+    '<div class="pill-tabs" id="logTabs">' + ['全部', '设备', '录像', '导出', '报警', '登录', '配置'].map(t =>
+      '<button data-logtype="' + t + '" class="' + (state.logsType === t ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' +
+    '<div class="card"><div class="card-head"><h3>' + icon('list') + '操作与事件记录</h3>' +
+      '<div class="right"><input class="input" id="logSearch" placeholder="搜索通道 / 内容" style="width:200px" aria-label="搜索日志"></div></div>' +
+      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:80px">时间</th><th style="width:70px">类型</th><th style="width:100px">对象</th><th>内容</th><th style="width:90px">操作人</th></tr></thead><tbody id="logBody"></tbody></table></div>' +
+      '<div class="card-body tiny muted" id="logFoot" style="border-top:1px solid var(--line-soft)"></div></div>';
+  renderLogs();
+  $('#logTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-logtype]');
+    if (!b) return;
+    state.logsType = b.dataset.logtype;
+    $$('#logTabs button').forEach(x => x.classList.toggle('on', x === b));
+    renderLogs();
+  });
+  $('#logSearch').addEventListener('input', e => { state.logsQuery = e.target.value.trim(); renderLogs(); });
+};
+function renderLogs() {
+  const body = $('#logBody');
+  if (!body) return;
+  const rows = LOGS.filter(l => (state.logsType === '全部' || l.type === state.logsType) &&
+    (!state.logsQuery || l.msg.includes(state.logsQuery) || l.ch.includes(state.logsQuery)));
+  const cls = { warn: 'warn', bad: 'bad', ok: 'mute' };
+  body.innerHTML = rows.map(l =>
+    '<tr><td class="num">' + l.t + '</td><td><span class="chip ' + (cls[l.lvl] || 'mute') + '">' + l.type + '</span></td>' +
+    '<td class="tiny">' + l.ch + '</td><td class="tiny">' + escapeHtml(l.msg) + '</td><td class="num tiny">' + l.user + '</td></tr>').join('')
+    || '<tr><td colspan="5"><div class="empty">' + icon('search') + '当前筛选条件下没有日志</div></td></tr>';
+  $('#logFoot').textContent = '显示 ' + rows.length + ' 条 / 当日共 ' + LOGS.length + ' 条 · 检索范围：2026-12-07';
+}
+
+/* ============ 用户权限 ============ */
+PAGE_RENDER.users = function (sec) {
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('users') + '用户与权限</h1>' +
+    '<p>多账号 + 角色授权：管理员可配置全部功能，普通查看员默认仅可预览与回放，可按模块精细开关。</p></div>' +
+    '<div class="head-actions"><button class="btn btn-primary" data-useradd>' + icon('plus') + '新建账号</button></div></div>' +
+    '<div class="split"><div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('users') + '账号列表</h3><div class="right"><span class="chip mute">4 个账号</span></div></div>' +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>账号</th><th>角色</th><th>最近活动</th><th>来源 IP</th><th>状态</th><th></th></tr></thead><tbody>' +
+        USERS.map(u => '<tr><td><b>' + u.name + '</b></td><td><span class="chip ' + (u.role === '管理员' ? 'warn' : 'mute') + '">' + u.role + '</span></td>' +
+          '<td class="tiny">' + u.last + '</td><td class="num tiny">' + u.ip + '</td>' +
+          '<td><span class="chip ' + (u.active ? 'ok' : 'mute') + '">' + (u.active ? '在线' : '离线') + '</span></td>' +
+          '<td><div class="acts"><button class="btn btn-sm" data-userreset="' + u.name + '">重置密码</button></div></td></tr>').join('') +
+        '</tbody></table></div></div>' +
+      '<div class="card" style="margin-top:12px"><div class="card-head"><h3>' + icon('shield') + '角色权限矩阵</h3>' +
+        '<div class="right tiny muted">点击单元格切换授权</div></div><div class="tbl-wrap"><table class="tbl matrix"><thead><tr><th>功能模块</th>' +
+        Object.keys(ROLE_PERMS).map(r => '<th>' + r + '</th>').join('') + '</tr></thead><tbody>' +
+        PERM_MODULES.map((m, mi) => '<tr><td>' + m + '</td>' + Object.keys(ROLE_PERMS).map(r =>
+          '<td><button class="perm ' + (state.matrix[r][mi] ? 'on' : '') + '" data-role="' + r + '" data-mi="' + mi + '" aria-label="' + r + ' ' + m + '">' + icon('check') + '</button></td>').join('') + '</tr>').join('') +
+        '</tbody></table></div></div>' +
+    '</div>' +
+    '<div class="card"><div class="card-head"><h3>' + icon('lock') + '安全策略</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:10px">' +
+      '<div class="srow"><span>登录失败 5 次锁定</span><button class="switch" role="switch" aria-checked="true" aria-label="登录锁定"></button></div>' +
+      '<div class="srow"><span>强制强密码</span><button class="switch" role="switch" aria-checked="true" aria-label="强密码"></button></div>' +
+      '<div class="srow"><span>会话有效期</span><b>12 小时</b></div>' +
+      '<div class="srow"><span>双因子登录</span><b>未启用</b></div>' +
+      '<div class="srow"><span>同一账号单点登录</span><button class="switch" role="switch" aria-checked="false" aria-label="单点登录"></button></div>' +
+      '<div class="note">' + icon('shield') + '<span>账号数据存于 NAS 本地 SQLite，密码使用 bcrypt 加盐哈希，不向外网回传任何凭据。</span></div>' +
+    '</div></div></div>';
+  $('#pg-users').addEventListener('click', e => {
+    const p = e.target.closest('.perm');
+    if (p) {
+      const r = p.dataset.role, mi = Number(p.dataset.mi);
+      if (r === '管理员') { toast('管理员权限为内置全权限，不可修改', 'warn'); return; }
+      state.matrix[r][mi] = state.matrix[r][mi] ? 0 : 1;
+      p.classList.toggle('on', !!state.matrix[r][mi]);
+      return;
+    }
+    const rs = e.target.closest('[data-userreset]');
+    if (rs) toast('已生成临时密码并写入日志：' + rs.dataset.userreset);
+    if (e.target.closest('[data-useradd]')) toast('演示环境未连接后端，账号创建接口为 POST /api/users', 'warn');
+  });
+};
+
+/* ============ 网络配置 ============ */
+PAGE_RENDER.network = function (sec) {
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('network') + '网络配置</h1>' +
+    '<p>调整 Web 服务监听端口、跨域白名单与设备网关；配合路由器端口映射即可安全外网访问。</p></div>' +
+    '<div class="head-actions"><button class="btn btn-primary" data-net-save>' + icon('check') + '应用配置</button></div></div>' +
+    '<div class="grid-2">' +
+      '<div class="card"><div class="card-head"><h3>' + icon('server') + '服务监听</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:12px">' +
+        '<div class="grid-2" style="gap:10px"><div class="field"><label>HTTP 端口</label><input class="input mono" id="netPort" value="8088"></div>' +
+        '<div class="field"><label>HTTPS 端口</label><input class="input mono" value="8443"></div></div>' +
+        '<div class="srow"><span>启用 HTTPS（自签 / Let\'s Encrypt）</span><button class="switch" role="switch" aria-checked="true" aria-label="HTTPS"></button></div>' +
+        '<div class="srow"><span>仅监听局域网地址</span><button class="switch" role="switch" aria-checked="false" aria-label="仅局域网"></button></div>' +
+        '<div class="field"><label>允许跨域来源（CORS）</label><textarea class="input mono" rows="3" style="resize:vertical">https://nvr.home.lan&#10;https://192.168.1.10:8443</textarea><span class="hint">每行一个来源；留空表示仅允许同源访问。</span></div>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('wifi') + '设备网段与网关</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:12px">' +
+        '<div class="field"><label>NAS 服务地址</label><input class="input mono" value="192.168.1.10"></div>' +
+        '<div class="field"><label>摄像机网关</label><input class="input mono" id="netGw" value="192.168.1.1"></div>' +
+        '<div class="field"><label>ONVIF 发现网段</label><input class="input mono" value="192.168.1.0/24"></div>' +
+        '<div class="srow"><span>同时刻最大拉流路数</span><b>12 路</b></div>' +
+        '<div class="srow"><span>弱网自动降子码流</span><b>开启（&lt; 800 kbps）</b></div>' +
+        '<div class="note">' + icon('shield') + '<span>外网访问建议：路由器只映射 443/8443，启用 Fail2ban 与登录锁定；切勿直接暴露 RTSP 554 端口。</span></div>' +
+      '</div></div>' +
+    '</div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-head"><h3>' + icon('globe') + '端口映射与访问地址</h3></div>' +
+      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>用途</th><th>内网地址</th><th>外网映射（示例）</th><th>协议</th><th>建议</th></tr></thead><tbody>' +
+      ['Web 控制台|http://192.168.1.10:8088|https://nvr.example.com:443|HTTPS|仅映射此端口，启用证书',
+       'Web 安全端口|https://192.168.1.10:8443|https://nvr.example.com:8443|HTTPS|反向代理 + 访问控制',
+       'RTSP 拉流|rtsp://192.168.1.10:8554/ch01|—|RTSP|禁止外网映射，仅内网播放',
+       'API / WebSocket|ws://192.168.1.10:8088/ws|wss://nvr.example.com/ws|WSS|随主端口一并代理'].map(r => {
+        const [a, b, c, d, e] = r.split('|');
+        return '<tr><td><b>' + a + '</b></td><td class="num tiny">' + b + '</td><td class="num tiny">' + c + '</td><td><span class="chip mute">' + d + '</span></td><td class="tiny">' + e + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-net-save]')) {
+    const p = $('#netPort');
+    if (p) state.net.port = p.value;
+    toast('配置已写入 /etc/nvr/config.yaml，服务将在 3 秒后重载');
+  }
+});
+
+/* ============ 系统设置 ============ */
+PAGE_RENDER.system = function (sec) {
+  sec.innerHTML =
+    '<div class="page-head"><div><h1>' + icon('settings') + '系统设置</h1>' +
+    '<p>服务进程、开机自启、时间同步与版本信息；所有变更通过 Web 下发，无需登录 SSH。</p></div>' +
+    '<div class="head-actions"><button class="btn btn-danger" data-sys-restart>' + icon('refresh-cw') + '重启服务</button></div></div>' +
+    '<div class="grid-3" style="margin-bottom:14px">' +
+      '<div class="card kpi"><span class="k-label">' + icon('activity') + '服务状态</span><span class="k-val" style="color:var(--ok)">运行中</span><span class="k-sub">已连续运行 12 天 4 小时</span></div>' +
+      '<div class="card kpi"><span class="k-label">' + icon('cpu') + '内存占用</span><span class="k-val">1.24<small>GB / 8 GB</small></span><span class="k-sub">7 路并发拉流</span></div>' +
+      '<div class="card kpi"><span class="k-label">' + icon('server') + 'CPU 负载</span><span class="k-val">23<small>%</small></span><span class="k-sub">转封装模式，未软解</span></div>' +
+    '</div>' +
+    '<div class="grid-2">' +
+      '<div class="card"><div class="card-head"><h3>' + icon('power') + '服务与自启</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:10px">' +
+        '<div class="srow"><span>NAS 开机自启</span><button class="switch" role="switch" aria-checked="true" data-toggle="autostart" aria-label="开机自启"></button></div>' +
+        '<div class="srow"><span>进程崩溃自动拉起</span><b>systemd Restart=always</b></div>' +
+        '<div class="srow"><span>服务端口</span><b>8088 / 8443</b></div>' +
+        '<div class="srow"><span>进程模式</span><b>单进程 + 多协程</b></div>' +
+        '<div class="srow"><span>日志滚动</span><b>单文件 50 MB × 5</b></div>' +
+        '<div class="field" style="margin-top:6px"><label>服务单元</label><input class="input mono" value="systemctl status nvr-web" readonly></div>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('clock') + '时间同步</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:10px">' +
+        '<div class="field"><label>NTP 服务器</label><input class="input mono" value="ntp.aliyun.com"></div>' +
+        '<div class="srow"><span>上次同步</span><b>' + state.sys.lastSync + '</b></div>' +
+        '<div class="srow"><span>时区</span><b>Asia/Shanghai (UTC+8)</b></div>' +
+        '<div class="srow"><span>时间偏差</span><b>-0.012 s</b></div>' +
+        '<button class="btn" data-ntp>' + icon('refresh-cw') + '立即同步</button>' +
+        '<div class="note warn">' + icon('clock') + '<span>录像时间戳取自 NAS 系统时钟，请确保 NTP 可用，否则回放时间轴会漂移。</span></div>' +
+      '</div></div>' +
+    '</div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-head"><h3>' + icon('info') + '版本与组件</h3></div>' +
+      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>组件</th><th>版本</th><th>用途</th><th>状态</th></tr></thead><tbody>' +
+      [['nvr-web', 'v2.4.1', 'Web 控制台 + REST/WebSocket 服务', 'ok'],
+       ['nvr-stream', 'v2.4.1', 'RTSP 拉流 / 转封装 / 切片录制', 'ok'],
+       ['MediaMTX', 'v1.9.3', 'RTSP 中继与 WebRTC 低延迟预览', 'ok'],
+       ['ffmpeg', '6.1.1', '导出转码与截图抽帧', 'ok'],
+       ['SQLite', '3.45.1', '通道、任务、日志、索引', 'ok']].map(r =>
+        '<tr><td><b>' + r[0] + '</b></td><td class="num">' + r[1] + '</td><td class="tiny">' + r[2] + '</td><td><span class="chip ok">正常</span></td></tr>').join('') +
+      '</tbody></table></div></div>';
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-sys-restart]')) {
+    modal('确认重启服务',
+      '<div class="note warn">' + icon('alert-triangle') + '<span>重启将中断所有预览与录像约 8 秒，正在写入的分片会被正常关闭。</span></div>',
+      '<button class="btn btn-ghost" data-close>取消</button><button class="btn btn-danger" id="doRestart">立即重启</button>');
+    $('#doRestart').addEventListener('click', () => {
+      closeModal();
+      toast('服务重启中…', 'warn');
+      setTimeout(() => toast('服务已恢复，录像任务自动续录'), 2200);
+    });
+    return;
+  }
+  if (e.target.closest('[data-ntp]')) {
+    state.sys.lastSync = '刚刚';
+    toast('NTP 同步完成，时间偏差 -0.004 s');
+  }
+});
+
+/* ============ 启动 ============ */
+function tickClock() {
+  const d = new Date();
+  const t = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  const c = $('#clockTime');
+  if (c) c.textContent = t;
+  $$('[data-clock]').forEach(el => { el.textContent = t; });
+}
+function init() {
+  renderGrid();
+  renderChanList();
+  renderPtz();
+  bindDrag();
+  tickClock();
+  setInterval(tickClock, 1000);
+  $$('.page').forEach(p => { if (p.id === 'pg-preview') p.dataset.ready = '1'; });
+  go('preview');
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+<script>
+/* 代码块复制 + 文档页签 */
+document.addEventListener('click', function (e) {
+  var copyBtn = e.target.closest('[data-copy]');
+  if (copyBtn) {
+    var box = copyBtn.closest('.code');
+    var pre = box ? box.querySelector('pre') : null;
+    if (pre) {
+      var text = pre.innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('配置已复制到剪贴板'); }, function () { toast('复制失败，请手动选择文本', 'err'); });
+      } else {
+        toast('当前浏览器不支持剪贴板写入，请手动选择文本', 'warn');
+      }
+    }
+    return;
+  }
+  var tab = e.target.closest('[data-tab]');
+  if (tab) {
+    var ids = ['tab-compose', 'tab-env', 'tab-systemd', 'tab-nginx', 'tab-verify'];
+    ids.forEach(function (id) {
+      var pane = document.getElementById(id);
+      if (pane) pane.hidden = (id !== tab.dataset.tab);
+    });
+    var tabs = document.querySelectorAll('#codeTabs button');
+    for (var i = 0; i < tabs.length; i++) { tabs[i].classList.toggle('on', tabs[i] === tab); }
+  }
+});
+</script>
+</body>
+</html>

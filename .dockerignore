@@ -1,0 +1,8 @@
+backend/data
+backend/bin
+backend/third_party
+backend/config.yaml
+.env
+dist
+.git
+*.log
