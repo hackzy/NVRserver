@@ -214,7 +214,10 @@ docker compose -f backend/docker-compose.yml up -d --build
 ```text
 NVRserver/
 ├─ start.bat                 Windows 启动脚本
-├─ index.html / app.js       网页控制台
+├─ index.html / app.js       网页控制台（app.js 由 web/js 合并生成）
+├─ web/js/                   前端源码，按功能域拆分
+├─ docs/                     代码规范与模块说明
+├─ scripts/                  前端合并、发布打包脚本
 ├─ backend/
 │  ├─ bin/                   服务程序
 │  ├─ config.yaml            配置文件
@@ -222,6 +225,25 @@ NVRserver/
 │  └─ third_party/           ffmpeg、MediaMTX
 └─ deploy/                   Linux 系统服务文件
 ```
+
+## 开发说明
+
+前端源码在 `web/js/`，按功能域拆分；根目录 `app.js` 是合并后的运行时文件。修改后执行：
+
+```powershell
+.\scripts\build-frontend.ps1
+node --check app.js
+```
+
+后端验证：
+
+```powershell
+cd backend
+go test ./...
+go vet ./...
+```
+
+命名、注释和模块边界见 [docs/CODE_STYLE.md](docs/CODE_STYLE.md)。
 
 ## 获取帮助
 

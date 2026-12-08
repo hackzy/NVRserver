@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
-	users, err := s.st.ListUsers()
+	users, err := s.store.ListUsers()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
@@ -39,7 +39,7 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "账号名必填且不超过 32 字符")
 		return
 	}
-	if _, err := s.st.GetRole(req.Role); err != nil {
+	if _, err := s.store.GetRole(req.Role); err != nil {
 		fail(w, http.StatusBadRequest, "角色不存在")
 		return
 	}
@@ -47,11 +47,11 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request) {
 	if req.Active != nil {
 		active = *req.Active
 	}
-	if err := s.st.CreateUser(req.Name, req.Password, req.Role, active); err != nil {
+	if err := s.store.CreateUser(req.Name, req.Password, req.Role, active); err != nil {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	_ = s.st.AddLog("配置", "—", "创建账号 "+req.Name+"（"+req.Role+"）", s.current(r).User.Name, "ok")
+	_ = s.store.AddLog("配置", "—", "创建账号 "+req.Name+"（"+req.Role+"）", s.current(r).User.Name, "ok")
 	ok(w, map[string]any{"name": req.Name, "role": req.Role, "active": active})
 }
 
@@ -62,13 +62,13 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "请求格式错误")
 		return
 	}
-	u, err := s.st.GetUser(name)
+	u, err := s.store.GetUser(name)
 	if err != nil {
 		fail(w, http.StatusNotFound, "账号不存在")
 		return
 	}
 	role := firstNonEmpty(req.Role, u.Role)
-	if _, err := s.st.GetRole(role); err != nil {
+	if _, err := s.store.GetRole(role); err != nil {
 		fail(w, http.StatusBadRequest, "角色不存在")
 		return
 	}
@@ -80,11 +80,11 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "不能停用内置管理员账号")
 		return
 	}
-	if err := s.st.UpdateUser(name, role, active, req.Password); err != nil {
+	if err := s.store.UpdateUser(name, role, active, req.Password); err != nil {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	_ = s.st.AddLog("配置", "—", "更新账号 "+name+"（"+role+"）", s.current(r).User.Name, "ok")
+	_ = s.store.AddLog("配置", "—", "更新账号 "+name+"（"+role+"）", s.current(r).User.Name, "ok")
 	ok(w, map[string]any{"name": name, "role": role, "active": active})
 }
 
@@ -98,16 +98,16 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "不能删除当前登录账号")
 		return
 	}
-	if err := s.st.DeleteUser(name); err != nil {
+	if err := s.store.DeleteUser(name); err != nil {
 		fail(w, http.StatusNotFound, "账号不存在")
 		return
 	}
-	_ = s.st.AddLog("配置", "—", "删除账号 "+name, s.current(r).User.Name, "warn")
+	_ = s.store.AddLog("配置", "—", "删除账号 "+name, s.current(r).User.Name, "warn")
 	ok(w, nil)
 }
 
 func (s *Server) listRoles(w http.ResponseWriter, r *http.Request) {
-	roles, err := s.st.ListRoles()
+	roles, err := s.store.ListRoles()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
@@ -130,11 +130,11 @@ func (s *Server) putRole(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "内置管理员权限不可修改")
 		return
 	}
-	if err := s.st.SetRolePerms(name, req.Perms); err != nil {
+	if err := s.store.SetRolePerms(name, req.Perms); err != nil {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	_ = s.st.AddLog("配置", "—", "更新角色权限矩阵："+name, s.current(r).User.Name, "ok")
-	role, _ := s.st.GetRole(name)
+	_ = s.store.AddLog("配置", "—", "更新角色权限矩阵："+name, s.current(r).User.Name, "ok")
+	role, _ := s.store.GetRole(name)
 	ok(w, role)
 }

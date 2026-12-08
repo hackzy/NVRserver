@@ -14,6 +14,8 @@ import (
 	_ "modernc.org/sqlite"
 )
 
+// Store 是所有业务表的唯一入口。上层只通过它读写 SQLite，
+// 不直接持有 *sql.DB，便于后续统一加事务、重试或迁移。
 type Store struct {
 	DB *sql.DB
 }

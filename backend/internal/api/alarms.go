@@ -11,33 +11,33 @@ import (
 
 func (s *Server) listAlarms(w http.ResponseWriter, r *http.Request) {
 	unacked := r.URL.Query().Get("unacked") == "1"
-	alarms, err := s.st.ListAlarms(200, unacked)
+	alarms, err := s.store.ListAlarms(200, unacked)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	ok(w, map[string]any{"alarms": alarms, "unacked": s.st.UnackedCount()})
+	ok(w, map[string]any{"alarms": alarms, "unacked": s.store.UnackedCount()})
 }
 
 func (s *Server) ackAlarm(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	if err := s.st.AckAlarm(id); err != nil {
+	if err := s.store.AckAlarm(id); err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	s.hub.Publish("alarms", map[string]any{"type": "ack", "id": id})
-	_ = s.st.AddLog("报警", "—", "报警 "+id+" 已确认", s.current(r).User.Name, "ok")
+	_ = s.store.AddLog("报警", "—", "报警 "+id+" 已确认", s.current(r).User.Name, "ok")
 	ok(w, nil)
 }
 
 func (s *Server) ackAllAlarms(w http.ResponseWriter, r *http.Request) {
-	n, err := s.st.AckAllAlarms()
+	n, err := s.store.AckAllAlarms()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	s.hub.Publish("alarms", map[string]any{"type": "ack_all"})
-	_ = s.st.AddLog("报警", "—", fmt.Sprintf("批量确认报警 %d 条", n), s.current(r).User.Name, "ok")
+	_ = s.store.AddLog("报警", "—", fmt.Sprintf("批量确认报警 %d 条", n), s.current(r).User.Name, "ok")
 	ok(w, map[string]any{"acked": n})
 }
 
@@ -56,12 +56,12 @@ func (s *Server) createAlarm(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "type 与 ch 必填")
 		return
 	}
-	a, err := s.st.CreateAlarm(req.Type, req.Ch, req.Conf, req.Snapshot, req.Meta)
+	a, err := s.store.CreateAlarm(req.Type, req.Ch, req.Conf, req.Snapshot, req.Meta)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	_ = s.st.AddLog("报警", req.Ch,
+	_ = s.store.AddLog("报警", req.Ch,
 		fmt.Sprintf("%s触发（置信度 %d%%），快照 %s", req.Type, req.Conf, req.Snapshot), "system", "warn")
 	s.hub.Publish("alarms", map[string]any{"type": "new", "alarm": a})
 	ok(w, a)

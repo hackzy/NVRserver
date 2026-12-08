@@ -19,9 +19,9 @@ func (s *Server) storageRoots() []volmgr.Info {
 		return s.Vol.Usage()
 	}
 	// 兜底：没有卷管理器时按单目录返回
-	total, used, err := media.DiskUsage(s.cfg.Storage.RecordRoot)
-	count, bytes := s.st.SegmentTotals()
-	info := volmgr.Info{Path: s.cfg.Storage.RecordRoot, Segments: count, Size: bytes}
+	total, used, err := media.DiskUsage(s.config.Storage.RecordRoot)
+	count, bytes := s.store.SegmentTotals()
+	info := volmgr.Info{Path: s.config.Storage.RecordRoot, Segments: count, Size: bytes}
 	if err == nil && total > 0 {
 		info.TotalGB = round1(int64(total))
 		info.UsedGB = round1(int64(used))
@@ -36,7 +36,7 @@ func (s *Server) storageRoots() []volmgr.Info {
 }
 
 func (s *Server) listStorage(w http.ResponseWriter, r *http.Request) {
-	disks, err := s.st.ListDisks()
+	disks, err := s.store.ListDisks()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
@@ -53,7 +53,7 @@ func (s *Server) listStorage(w http.ResponseWriter, r *http.Request) {
 			})
 			continue
 		}
-		_ = s.st.UpdateDiskUsage(d.ID, int64(total), int64(used), healthOf(used, total))
+		_ = s.store.UpdateDiskUsage(d.ID, int64(total), int64(used), healthOf(used, total))
 		health := healthOf(used, total)
 		out = append(out, map[string]any{
 			"id": d.ID, "vol": d.Vol, "name": d.Name, "kind": d.Kind, "role": d.Role,
@@ -66,11 +66,11 @@ func (s *Server) listStorage(w http.ResponseWriter, r *http.Request) {
 		"disks": out,
 		"roots": roots,
 		"policy": map[string]any{
-			"overwrite_percent": s.cfg.Storage.OverwritePercent,
-			"overwrite_enabled": s.cfg.Storage.OverwriteEnabled,
-			"keep_days":         s.cfg.Storage.KeepDays,
-			"segment_minutes":   s.cfg.Storage.SegmentMinutes,
-			"min_free_gb":       s.cfg.Storage.MinFreeGB,
+			"overwrite_percent": s.config.Storage.OverwritePercent,
+			"overwrite_enabled": s.config.Storage.OverwriteEnabled,
+			"keep_days":         s.config.Storage.KeepDays,
+			"segment_minutes":   s.config.Storage.SegmentMinutes,
+			"min_free_gb":       s.config.Storage.MinFreeGB,
 		},
 	}
 	// 兼容旧前端：record_root 仍然给出第一块盘（主卷）的汇总
@@ -95,7 +95,7 @@ func (s *Server) putStoragePolicy(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "请求格式错误")
 		return
 	}
-	st := &s.cfg.Storage
+	st := &s.config.Storage
 	if req.OverwritePercent != nil {
 		if *req.OverwritePercent < 50 || *req.OverwritePercent > 98 {
 			fail(w, http.StatusBadRequest, "覆盖阈值应在 50–98 之间")
@@ -162,13 +162,13 @@ func (s *Server) putStoragePolicy(w http.ResponseWriter, r *http.Request) {
 			st.RecordRoots, st.RecordRoot = roots, roots[0]
 		}
 	}
-	if err := s.cfg.Save(); err != nil {
+	if err := s.config.Save(); err != nil {
 		fail(w, http.StatusInternalServerError, "保存配置失败: "+err.Error())
 		return
 	}
-	_ = s.st.AddLog("配置", "—",
+	_ = s.store.AddLog("配置", "—",
 		fmt.Sprintf("存储策略更新：%d 块录像目录，占用 %d%% 触发覆盖，保留 %d 天，切片 %d 分钟",
-			len(s.cfg.Storage.Roots()), st.OverwritePercent, st.KeepDays, st.SegmentMinutes), s.current(r).User.Name, "ok")
+			len(s.config.Storage.Roots()), st.OverwritePercent, st.KeepDays, st.SegmentMinutes), s.current(r).User.Name, "ok")
 	ok(w, map[string]any{"policy": st, "roots": s.storageRoots()})
 }
 
@@ -198,17 +198,17 @@ func (s *Server) addDisk(w http.ResponseWriter, r *http.Request) {
 	if req.Role == "" {
 		req.Role = "轮巡"
 	}
-	if err := s.st.AddDisk(req.Vol, req.Name, req.Kind, req.Role); err != nil {
+	if err := s.store.AddDisk(req.Vol, req.Name, req.Kind, req.Role); err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	_ = s.st.AddLog("配置", "—", "绑定存储目录 "+req.Vol, s.current(r).User.Name, "ok")
+	_ = s.store.AddLog("配置", "—", "绑定存储目录 "+req.Vol, s.current(r).User.Name, "ok")
 	ok(w, nil)
 }
 
 func (s *Server) deleteDisk(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if _, err := s.st.DB.Exec(`DELETE FROM disks WHERE id=?`, id); err != nil {
+	if _, err := s.store.DB.Exec(`DELETE FROM disks WHERE id=?`, id); err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -216,13 +216,13 @@ func (s *Server) deleteDisk(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) refreshDisks(w http.ResponseWriter, r *http.Request) {
-	disks, _ := s.st.ListDisks()
+	disks, _ := s.store.ListDisks()
 	for _, d := range disks {
 		total, used, err := media.DiskUsage(d.Vol)
 		if err != nil {
 			continue
 		}
-		_ = s.st.UpdateDiskUsage(d.ID, int64(total), int64(used), healthOf(used, total))
+		_ = s.store.UpdateDiskUsage(d.ID, int64(total), int64(used), healthOf(used, total))
 	}
 	s.listStorage(w, r)
 }

@@ -14,7 +14,7 @@ func (s *Server) liveDataJS() string {
 	var b strings.Builder
 	b.WriteString("/* 由 nvr-server 实时生成，请勿手工编辑 */\n")
 
-	devs, _ := s.st.ListDevices()
+	devs, _ := s.store.ListDevices()
 	b.WriteString("const CH = [")
 	for i, d := range devs {
 		if i > 0 {
@@ -27,7 +27,7 @@ func (s *Server) liveDataJS() string {
 	b.WriteString("];\n")
 	b.WriteString("const DISCOVERED = [];\n")
 
-	disks, _ := s.st.ListDisks()
+	disks, _ := s.store.ListDisks()
 	b.WriteString("const DISKS = [")
 	for i, d := range disks {
 		if i > 0 {
@@ -39,7 +39,7 @@ func (s *Server) liveDataJS() string {
 	}
 	b.WriteString("];\n")
 
-	logs, _ := s.st.ListLogs("", "", 12)
+	logs, _ := s.store.ListLogs("", "", 12)
 	b.WriteString("const LOGS = [")
 	for i, l := range logs {
 		if i > 0 {
@@ -50,7 +50,7 @@ func (s *Server) liveDataJS() string {
 	}
 	b.WriteString("];\n")
 
-	users, _ := s.st.ListUsers()
+	users, _ := s.store.ListUsers()
 	b.WriteString("const USERS = [")
 	for i, u := range users {
 		if i > 0 {
@@ -66,7 +66,7 @@ func (s *Server) liveDataJS() string {
 	b.WriteString("];\n")
 
 	b.WriteString(`const PERM_MODULES = ["实时预览","录像回放","录像导出","设备配置","存储策略","用户管理","系统设置"];` + "\n")
-	roles, _ := s.st.ListRoles()
+	roles, _ := s.store.ListRoles()
 	b.WriteString("const ROLE_PERMS = {")
 	for i, r := range roles {
 		if i > 0 {
@@ -77,7 +77,7 @@ func (s *Server) liveDataJS() string {
 	}
 	b.WriteString("};\n")
 
-	alarms, _ := s.st.ListAlarms(8, false)
+	alarms, _ := s.store.ListAlarms(8, false)
 	b.WriteString("const ALARMS = [")
 	for i, a := range alarms {
 		if i > 0 {
@@ -94,7 +94,7 @@ func (s *Server) liveDataJS() string {
 	for _, d := range devs {
 		for i := 2; i >= 0; i-- {
 			day := time.Now().AddDate(0, 0, -i).Format("2006-01-02")
-			segs, err := s.st.ListSegments(d.ID, day)
+			segs, err := s.store.ListSegments(d.ID, day)
 			if err != nil || len(segs) == 0 {
 				continue
 			}

@@ -26,10 +26,10 @@ type netConfig struct {
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
-	dbOK := s.st.DB.Ping() == nil
-	_, ffErr := exec.LookPath(s.cfg.Media.FFmpeg)
+	dbOK := s.store.DB.Ping() == nil
+	_, ffErr := exec.LookPath(s.config.Media.FFmpeg)
 	var freeGB float64
-	if total, used, err := media.DiskUsage(s.cfg.Storage.RecordRoot); err == nil && total > 0 {
+	if total, used, err := media.DiskUsage(s.config.Storage.RecordRoot); err == nil && total > 0 {
 		freeGB = round1(int64(total - used))
 	}
 	mediaOK := s.mediaMTXAlive()
@@ -39,17 +39,17 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	}
 	ok(w, map[string]any{
 		"status":  status,
-		"version": s.ver,
-		"uptime":  int64(time.Since(s.start).Seconds()),
+		"version": s.version,
+		"uptime":  int64(time.Since(s.startedAt).Seconds()),
 		"time":    time.Now().Format(time.RFC3339),
 		"components": map[string]any{
 			"database":  dbOK,
 			"ffmpeg":    ffErr == nil,
 			"mediamtx":  mediaOK,
 			"free_gb":   freeGB,
-			"recording": len(s.rec.Status()),
+			"recording": len(s.recorder.Status()),
 		},
-		"unacked_alarms": s.st.UnackedCount(),
+		"unacked_alarms": s.store.UnackedCount(),
 	})
 }
 
@@ -58,7 +58,7 @@ func (s *Server) healthDetail(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) mediaMTXAlive() bool {
-	url := strings.TrimRight(s.cfg.Media.MediaMTXAPI, "/") + "/v3/config/global/get"
+	url := strings.TrimRight(s.config.Media.MediaMTXAPI, "/") + "/v3/config/global/get"
 	ctx, cancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -82,7 +82,7 @@ func (s *Server) sysInfo(w http.ResponseWriter, r *http.Request) {
 		cpuPct = percent[0]
 	}
 	var dbSize int64
-	if fi, err := os.Stat(s.cfg.DBPath); err == nil {
+	if fi, err := os.Stat(s.config.DBPath); err == nil {
 		dbSize = fi.Size()
 	}
 
@@ -99,19 +99,19 @@ func (s *Server) sysInfo(w http.ResponseWriter, r *http.Request) {
 		"go_version":  runtime.Version(),
 		"goroutines":  runtime.NumGoroutine(),
 		"db_size":     dbSize,
-		"version":     s.ver,
+		"version":     s.version,
 	})
 }
 
 func (s *Server) getNet(w http.ResponseWriter, r *http.Request) {
 	var nc netConfig
-	if err := s.st.GetSetting("net", &nc); err != nil {
+	if err := s.store.GetSetting("net", &nc); err != nil {
 		nc = netConfig{
-			Port:    portOf(s.cfg.Server.Listen),
-			HTTPS:   s.cfg.Server.TLSCert != "",
-			Domain:  s.cfg.Server.BaseURL,
+			Port:    portOf(s.config.Server.Listen),
+			HTTPS:   s.config.Server.TLSCert != "",
+			Domain:  s.config.Server.BaseURL,
 			Gateway: "",
-			CORS:    s.cfg.Server.CORSOrigins,
+			CORS:    s.config.Server.CORSOrigins,
 		}
 	}
 	ok(w, nc)
@@ -132,9 +132,9 @@ func (s *Server) putNet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var nc netConfig
-	_ = s.st.GetSetting("net", &nc)
+	_ = s.store.GetSetting("net", &nc)
 	if nc.Port == 0 {
-		nc.Port = portOf(s.cfg.Server.Listen)
+		nc.Port = portOf(s.config.Server.Listen)
 	}
 	if req.Port != nil {
 		if *req.Port < 1 || *req.Port > 65535 {
@@ -155,13 +155,13 @@ func (s *Server) putNet(w http.ResponseWriter, r *http.Request) {
 	if req.CORS != nil {
 		nc.CORS = req.CORS
 	}
-	if err := s.st.SetSetting("net", nc); err != nil {
+	if err := s.store.SetSetting("net", nc); err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	s.cfg.Server.CORSOrigins = nc.CORS
-	_ = s.cfg.Save()
-	_ = s.st.AddLog("配置", "—", fmt.Sprintf("网络配置更新：端口 %d，HTTPS %v", nc.Port, nc.HTTPS),
+	s.config.Server.CORSOrigins = nc.CORS
+	_ = s.config.Save()
+	_ = s.store.AddLog("配置", "—", fmt.Sprintf("网络配置更新：端口 %d，HTTPS %v", nc.Port, nc.HTTPS),
 		s.current(r).User.Name, "ok")
 	ok(w, map[string]any{"net": nc, "restart_required": true})
 }
@@ -174,7 +174,7 @@ type sysSettings struct {
 
 func (s *Server) getSysSettings(w http.ResponseWriter, r *http.Request) {
 	var v sysSettings
-	if err := s.st.GetSetting("sys", &v); err != nil {
+	if err := s.store.GetSetting("sys", &v); err != nil {
 		v = sysSettings{Autostart: true, NTP: "ntp.aliyun.com"}
 	}
 	ok(w, v)
@@ -191,16 +191,16 @@ func (s *Server) putSysSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.LastSync = time.Now().Unix()
-	if err := s.st.SetSetting("sys", req); err != nil {
+	if err := s.store.SetSetting("sys", req); err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	_ = s.st.AddLog("配置", "—", "系统设置更新：NTP "+req.NTP, s.current(r).User.Name, "ok")
+	_ = s.store.AddLog("配置", "—", "系统设置更新：NTP "+req.NTP, s.current(r).User.Name, "ok")
 	ok(w, req)
 }
 
 func (s *Server) sysRestart(w http.ResponseWriter, r *http.Request) {
-	_ = s.st.AddLog("配置", "—", "收到重启请求，服务将在 2 秒后退出并由守护进程拉起",
+	_ = s.store.AddLog("配置", "—", "收到重启请求，服务将在 2 秒后退出并由守护进程拉起",
 		s.current(r).User.Name, "warn")
 	ok(w, map[string]any{"restart": true, "message": "服务即将重启，请 10 秒后刷新页面"})
 	if s.Restart != nil {

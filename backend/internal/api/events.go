@@ -28,6 +28,6 @@ func (s *Server) eventsTest(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	_ = s.st.AddLog("报警", s.st.ChannelOf(ch), "手动测试事件触发", s.current(r).User.Name, "warn")
+	_ = s.store.AddLog("报警", s.store.ChannelOf(ch), "手动测试事件触发", s.current(r).User.Name, "warn")
 	ok(w, res)
 }

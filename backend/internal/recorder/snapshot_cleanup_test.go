@@ -30,7 +30,7 @@ func TestCleanupSnapshots(t *testing.T) {
 	_ = os.Chtimes(oldFile, past, past)
 	_ = os.Chtimes(oldDir, past, past)
 
-	m := &Manager{cfg: &config.Config{Storage: config.Storage{SnapshotRoot: dir}}}
+	m := &Manager{config: &config.Config{Storage: config.Storage{SnapshotRoot: dir}}}
 	m.cleanupSnapshots()
 
 	if _, err := os.Stat(oldFile); !os.IsNotExist(err) {

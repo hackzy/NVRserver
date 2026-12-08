@@ -29,14 +29,14 @@ import (
 )
 
 type Server struct {
-	cfg   *config.Config
-	st    *store.Store
-	hub   *ws.Hub
-	idx   *media.Indexer
-	rec   *recorder.Manager
-	exp   *media.Exporter
-	start time.Time
-	ver   string
+	config    *config.Config
+	store     *store.Store
+	hub       *ws.Hub
+	indexer   *media.Indexer
+	recorder  *recorder.Manager
+	exporter  *media.Exporter
+	startedAt time.Time
+	version   string
 
 	// Restart 由 main 注入，用于优雅退出后由 systemd/容器拉起。
 	Restart func()
@@ -65,8 +65,8 @@ type Server struct {
 func New(cfg *config.Config, st *store.Store, hub *ws.Hub, idx *media.Indexer,
 	rec *recorder.Manager, exp *media.Exporter, version string) *Server {
 	s := &Server{
-		cfg: cfg, st: st, hub: hub, idx: idx, rec: rec, exp: exp,
-		start: time.Now(), ver: version, loginHits: make(map[string][]time.Time),
+		config: cfg, store: st, hub: hub, indexer: idx, recorder: rec, exporter: exp,
+		startedAt: time.Now(), version: version, loginHits: make(map[string][]time.Time),
 		pbSem: make(chan struct{}, 3),
 	}
 	s.router = s.routes()
@@ -218,7 +218,7 @@ func decodeJSON(r *http.Request, v any) error {
 }
 
 func (s *Server) clientIP(r *http.Request) string {
-	if s.cfg.Server.TrustProxy {
+	if s.config.Server.TrustProxy {
 		if v := r.Header.Get("X-Real-IP"); v != "" {
 			return v
 		}
@@ -235,7 +235,7 @@ func (s *Server) clientIP(r *http.Request) string {
 
 func (s *Server) cors(next http.Handler) http.Handler {
 	allowed := map[string]bool{}
-	for _, o := range s.cfg.Server.CORSOrigins {
+	for _, o := range s.config.Server.CORSOrigins {
 		allowed[strings.TrimRight(o, "/")] = true
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -303,12 +303,12 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			fail(w, http.StatusUnauthorized, "未登录")
 			return
 		}
-		u, err := s.st.SessionUser(token)
+		u, err := s.store.SessionUser(token)
 		if err != nil {
 			fail(w, http.StatusUnauthorized, "登录已过期，请重新登录")
 			return
 		}
-		role, err := s.st.GetRole(u.Role)
+		role, err := s.store.GetRole(u.Role)
 		if err != nil {
 			fail(w, http.StatusForbidden, "账号角色不存在")
 			return
@@ -367,7 +367,7 @@ func (s *Server) static(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	full := filepath.Join(s.cfg.WebRoot, clean)
+	full := filepath.Join(s.config.WebRoot, clean)
 	if fi, err := os.Stat(full); err != nil || fi.IsDir() {
 		http.NotFound(w, r)
 		return
@@ -382,18 +382,18 @@ func (s *Server) console(w http.ResponseWriter, r *http.Request) {
 		s.serveLogin(w, r)
 		return
 	}
-	indexPath := filepath.Join(s.cfg.WebRoot, "index.html")
+	indexPath := filepath.Join(s.config.WebRoot, "index.html")
 	raw, err := os.ReadFile(indexPath)
 	if err != nil {
 		http.Error(w, "控制台文件缺失: index.html", http.StatusInternalServerError)
 		return
 	}
-	appJS, err := os.ReadFile(filepath.Join(s.cfg.WebRoot, "app.js"))
+	appJS, err := os.ReadFile(filepath.Join(s.config.WebRoot, "app.js"))
 	if err != nil {
 		http.Error(w, "控制台脚本缺失: app.js", http.StatusInternalServerError)
 		return
 	}
-	css, err := os.ReadFile(filepath.Join(s.cfg.WebRoot, "style.css"))
+	css, err := os.ReadFile(filepath.Join(s.config.WebRoot, "style.css"))
 	if err != nil {
 		http.Error(w, "控制台样式缺失: style.css", http.StatusInternalServerError)
 		return
@@ -414,7 +414,7 @@ func (s *Server) sessionFrom(r *http.Request) *store.User {
 	if token == "" {
 		return nil
 	}
-	u, err := s.st.SessionUser(token)
+	u, err := s.store.SessionUser(token)
 	if err != nil {
 		return nil
 	}
@@ -423,8 +423,8 @@ func (s *Server) sessionFrom(r *http.Request) *store.User {
 
 func (s *Server) serveLogin(w http.ResponseWriter, r *http.Request) {
 	candidates := []string{
-		filepath.Join(filepath.Dir(s.cfg.Path), "web", "login.html"),
-		filepath.Join(s.cfg.WebRoot, "backend", "web", "login.html"),
+		filepath.Join(filepath.Dir(s.config.Path), "web", "login.html"),
+		filepath.Join(s.config.WebRoot, "backend", "web", "login.html"),
 	}
 	for _, p := range candidates {
 		if raw, err := os.ReadFile(p); err == nil {
@@ -444,7 +444,7 @@ func (s *Server) serveSnapshot(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	full := filepath.Join(s.cfg.Storage.SnapshotRoot, clean)
+	full := filepath.Join(s.config.Storage.SnapshotRoot, clean)
 	if _, err := os.Stat(full); err != nil {
 		http.NotFound(w, r)
 		return

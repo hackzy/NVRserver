@@ -19,7 +19,7 @@ type exportReq struct {
 }
 
 func (s *Server) listExports(w http.ResponseWriter, r *http.Request) {
-	tasks, err := s.st.ListExports(200)
+	tasks, err := s.store.ListExports(200)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
@@ -49,12 +49,12 @@ func (s *Server) createExport(w http.ResponseWriter, r *http.Request) {
 	if req.Fmt == "" {
 		req.Fmt = "mp4"
 	}
-	task, err := s.st.CreateExport(req.Ch, req.StartTs, req.EndTs, req.Fmt, req.Snap, s.current(r).User.Name)
+	task, err := s.store.CreateExport(req.Ch, req.StartTs, req.EndTs, req.Fmt, req.Snap, s.current(r).User.Name)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	_ = s.st.AddLog("导出", task.ChName,
+	_ = s.store.AddLog("导出", task.ChName,
 		fmt.Sprintf("创建导出任务 %s（%s → %s，%s）", task.ID,
 			fmtShort(task.StartTs), fmtShort(task.EndTs), task.Fmt), s.current(r).User.Name, "ok")
 	s.hub.Publish("tasks", map[string]any{"type": "export", "task": task})
@@ -63,29 +63,29 @@ func (s *Server) createExport(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) deleteExport(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	task, err := s.st.GetExport(id)
+	task, err := s.store.GetExport(id)
 	if err != nil {
 		fail(w, http.StatusNotFound, "任务不存在")
 		return
 	}
 	if task.Path != "" {
-		root, err1 := filepath.Abs(s.cfg.Storage.ExportRoot)
+		root, err1 := filepath.Abs(s.config.Storage.ExportRoot)
 		full, err2 := filepath.Abs(task.Path)
 		if err1 == nil && err2 == nil && strings.HasPrefix(full, root+string(os.PathSeparator)) {
 			_ = os.Remove(full)
 		}
 	}
-	if err := s.st.DeleteExport(id); err != nil {
+	if err := s.store.DeleteExport(id); err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	_ = s.st.AddLog("导出", task.ChName, "删除导出任务 "+id, s.current(r).User.Name, "warn")
+	_ = s.store.AddLog("导出", task.ChName, "删除导出任务 "+id, s.current(r).User.Name, "warn")
 	ok(w, nil)
 }
 
 func (s *Server) downloadExport(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	task, err := s.st.GetExport(id)
+	task, err := s.store.GetExport(id)
 	if err != nil {
 		fail(w, http.StatusNotFound, "任务不存在")
 		return
