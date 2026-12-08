@@ -126,8 +126,8 @@ func sources(name string) ([]source, error) {
 			}
 			f := "ffmpeg-master-latest-" + arch + "-gpl.tar.xz"
 			return []source{
-				{"https://ghfast.top/https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/" + f, "tar.xz"},
-				{"https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/" + f, "tar.xz"},
+				{"https://ghfast.top/https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/" + f, "tar.xz"},
+				{"https://gh-proxy.com/https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/" + f, "tar.xz"},
 			}, nil
 		}
 	}

@@ -3,7 +3,7 @@ db_path: ./data/nvr.db
 web_root: ..
 server:
     listen: :8088
-    base_url: http://192.168.1.10:8088
+    base_url: http://127.0.0.1:8088
     cors_origins: []
     tls_cert: ""
     tls_key: ""
@@ -36,3 +36,4 @@ media:
     rtsp_listen: ":8554"
     auto_fetch_deps: true
     transcode_hevc: true
+    preview_transcode: true

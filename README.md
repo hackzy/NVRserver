@@ -2,7 +2,7 @@
 
 把支持 ONVIF / RTSP 的摄像头接入后，用浏览器完成实时预览、录像、回放、导出和报警查看。程序自带录像、转码和网页服务，不依赖云平台。
 
-适合家庭、店铺、小型园区在 Windows 电脑或 NAS 上自建使用。
+适合家庭、店铺、小型园区在 Windows 电脑、Linux 主机或 NAS 上自建使用。
 
 ## 主要功能
 
@@ -15,18 +15,28 @@
 
 ## 运行环境
 
-- Windows 10 / 11 或 Windows Server 2019 及以上（推荐）
+- Windows 10 / 11、Windows Server 2019 及以上
+- Linux x86_64 / ARM64（Ubuntu、Debian、麒麟、统信、Rocky 等）
 - 4 GB 内存以上；接入路数较多时建议 8 GB 以上
 - 系统盘之外准备一块用于保存录像的硬盘
 - 摄像头支持 ONVIF 或 RTSP，并与 NVR 电脑在同一局域网
 
-> Linux、群晖、威联通等 NAS 的部署方式见文末。
+## 支持的系统
+
+| 系统 | 安装包 |
+| --- | --- |
+| Windows 10 / 11、Windows Server 2019+ | `NVRserver-windows-x64.zip` |
+| Linux x86_64（Ubuntu、Debian、麒麟、统信等） | `NVRserver-linux-amd64.tar.gz` |
+| Linux ARM64（ARM 版 NAS、树莓派等） | `NVRserver-linux-arm64.tar.gz` |
+| 支持 Docker 的 NAS | 见文末 Docker 部署 |
+
+发布包内已经包含 ffmpeg 和 MediaMTX，正常解压即可运行，不需要单独安装。
 
 ## Windows 安装
 
 1. 打开本项目的 **Releases** 页面，下载 `NVRserver-windows-x64.zip`。
 2. 解压到一个固定目录，例如 `D:\NVRserver`。不要放在桌面或含中文的临时目录。
-3. 双击目录里的 `start.bat`。第一次启动会创建数据目录，可能需要下载运行组件，请保持联网并等待窗口提示启动完成。
+3. 双击目录里的 `start.bat`。第一次启动会创建数据目录，等待窗口提示启动完成。
 4. 浏览器打开 <http://127.0.0.1:8088>。
 5. 使用初始账号登录：
    - 用户名：`admin`
@@ -154,16 +164,39 @@ copy config.example.yaml config.yaml
 
 ## Linux / NAS 部署
 
-Linux 发布包包含 `nvr-server-linux-amd64` 和 `nvr-server-linux-arm64`，按设备架构选择。
+先执行 `uname -m` 确认架构：
+
+- `x86_64`：下载 `NVRserver-linux-amd64.tar.gz`
+- `aarch64` / `arm64`：下载 `NVRserver-linux-arm64.tar.gz`
 
 ```bash
-cd /opt/nvrserver/backend
-cp config.linux.yaml config.yaml
-chmod +x bin/nvr-server-linux-amd64
-./bin/nvr-server-linux-amd64 -config config.yaml
+tar -xzf NVRserver-linux-amd64.tar.gz
+cd NVRserver-linux-amd64
+chmod +x start.sh backend/bin/nvr-server backend/third_party/linux-*/*
+./start.sh
 ```
 
-第一次启动会自动下载 ffmpeg 和 MediaMTX 到 `backend/third_party`，需要能访问外网。长期运行建议使用 `deploy/nvr-server.service` 注册为系统服务。
+首次启动同样使用 `admin` / `ChangeMe_Str0ng!` 登录，登录后立即修改密码。
+
+启动后，用浏览器打开 `http://<这台机器的IP>:8088`。如果要从其他电脑访问，把 `backend/config.yaml` 里的 `server.base_url` 改成这台机器的实际地址，例如 `http://192.168.1.10:8088`。
+
+需要开机自启时，按下面的方式注册为系统服务：
+
+```bash
+sudo useradd -r -s /usr/sbin/nologin nvr
+sudo mkdir -p /opt/nvrserver
+sudo cp -r NVRserver-linux-amd64/. /opt/nvrserver/
+sudo chown -R nvr:nvr /opt/nvrserver
+sudo cp /opt/nvrserver/deploy/nvr-server.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now nvr-server
+```
+
+查看运行状态：
+
+```bash
+sudo systemctl status nvr-server
+```
 
 ## Docker 部署（可选）
 
