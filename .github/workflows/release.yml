@@ -1,0 +1,92 @@
+name: Release packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Build binaries
+        working-directory: backend
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          set -eux
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags '-s -w' -o bin/nvr-server.exe ./cmd/nvr-server
+          GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags '-s -w' -o bin/nvr-server-linux-amd64 ./cmd/nvr-server
+          GOOS=linux   GOARCH=arm64 go build -trimpath -ldflags '-s -w' -o bin/nvr-server-linux-arm64 ./cmd/nvr-server
+
+      - name: Download runtime dependencies
+        run: |
+          set -eux
+          mkdir -p .deps
+          base=https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest
+          curl -fL --retry 3 -o .deps/ff-linux-amd64.tar.xz  "$base/ffmpeg-master-latest-linux64-gpl.tar.xz"
+          curl -fL --retry 3 -o .deps/ff-linux-arm64.tar.xz  "$base/ffmpeg-master-latest-linuxarm64-gpl.tar.xz"
+          curl -fL --retry 3 -o .deps/ff-win.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          curl -fL --retry 3 -o .deps/mtx-linux-amd64.tar.gz https://github.com/bluenviron/mediamtx/releases/download/v1.22.1/mediamtx_v1.22.1_linux_amd64.tar.gz
+          curl -fL --retry 3 -o .deps/mtx-linux-arm64.tar.gz https://github.com/bluenviron/mediamtx/releases/download/v1.22.1/mediamtx_v1.22.1_linux_arm64.tar.gz
+          curl -fL --retry 3 -o .deps/mtx-win.zip https://github.com/bluenviron/mediamtx/releases/download/v1.22.1/mediamtx_v1.22.1_windows_amd64.zip
+          mkdir -p .deps/ff-linux-amd64 .deps/ff-linux-arm64 .deps/mtx-linux-amd64 .deps/mtx-linux-arm64 .deps/ff-win .deps/mtx-win
+          tar -xf .deps/ff-linux-amd64.tar.xz -C .deps/ff-linux-amd64
+          tar -xf .deps/ff-linux-arm64.tar.xz -C .deps/ff-linux-arm64
+          tar -xzf .deps/mtx-linux-amd64.tar.gz -C .deps/mtx-linux-amd64 mediamtx
+          tar -xzf .deps/mtx-linux-arm64.tar.gz -C .deps/mtx-linux-arm64 mediamtx
+          unzip -q .deps/ff-win.zip -d .deps/ff-win
+          unzip -q .deps/mtx-win.zip -d .deps/mtx-win
+
+      - name: Package assets
+        run: |
+          set -eux
+          mkdir -p dist
+
+          stage=dist/NVRserver-windows-x64
+          mkdir -p "$stage/backend/bin" "$stage/backend/web" "$stage/backend/third_party/windows-amd64" "$stage/deploy"
+          cp index.html app.js style.css data.js README.md start.bat "$stage/"
+          cp backend/bin/nvr-server.exe "$stage/backend/bin/"
+          cp backend/config.example.yaml "$stage/backend/config.yaml"
+          cp backend/web/* "$stage/backend/web/"
+          cp deploy/nvr-server.service "$stage/deploy/"
+          cp "$(find .deps/ff-win -name ffmpeg.exe | head -1)" "$stage/backend/third_party/windows-amd64/ffmpeg.exe"
+          cp "$(find .deps/ff-win -name ffprobe.exe | head -1)" "$stage/backend/third_party/windows-amd64/ffprobe.exe"
+          cp "$(find .deps/mtx-win -name mediamtx.exe | head -1)" "$stage/backend/third_party/windows-amd64/mediamtx.exe"
+          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/dist/NVRserver-windows-x64.zip" .)
+
+          for arch in amd64 arm64; do
+            stage="dist/NVRserver-linux-$arch"
+            mkdir -p "$stage/backend/bin" "$stage/backend/web" "$stage/backend/third_party/linux-$arch" "$stage/deploy"
+            cp index.html app.js style.css data.js README.md start.sh "$stage/"
+            cp "backend/bin/nvr-server-linux-$arch" "$stage/backend/bin/nvr-server"
+            cp backend/config.linux.yaml "$stage/backend/config.yaml"
+            cp backend/web/* "$stage/backend/web/"
+            cp deploy/nvr-server.service "$stage/deploy/"
+            ffdir=".deps/ff-linux-$arch"
+            cp "$(find "$ffdir" -path '*/bin/ffmpeg' -type f | head -1)" "$stage/backend/third_party/linux-$arch/ffmpeg"
+            cp "$(find "$ffdir" -path '*/bin/ffprobe' -type f | head -1)" "$stage/backend/third_party/linux-$arch/ffprobe"
+            cp ".deps/mtx-linux-$arch/mediamtx" "$stage/backend/third_party/linux-$arch/mediamtx"
+            chmod +x "$stage/start.sh" "$stage/backend/bin/nvr-server" "$stage/backend/third_party/linux-$arch/"*
+            tar -czf "dist/NVRserver-linux-$arch.tar.gz" -C "$stage" .
+          done
+
+          ls -lh dist
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/NVRserver-windows-x64.zip
+            dist/NVRserver-linux-amd64.tar.gz
+            dist/NVRserver-linux-arm64.tar.gz
+          generate_release_notes: true
