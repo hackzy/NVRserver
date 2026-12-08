@@ -29,7 +29,7 @@ import (
 	"nvrserver/internal/ws"
 )
 
-const version = "2.5.0"
+const version = "2.5.1"
 
 func main() {
 	configPath := flag.String("config", "config.yaml", "配置文件路径")

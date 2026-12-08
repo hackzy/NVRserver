@@ -40,10 +40,10 @@
 4. 浏览器打开 <http://127.0.0.1:8088>。
 5. 使用初始账号登录：
    - 用户名：`admin`
-   - 密码：`ChangeMe_Str0ng!`
+   - 密码：`admin`
 6. 登录后立即到 **用户管理** 修改管理员密码。
 
-> 初始密码只在第一次创建数据库时生效。之后修改密码不会改动配置文件。
+> 发布包默认密码为 `admin`，建议首次启动前修改 `backend/config.yaml` 里的 `auth.admin_password`。初始密码只在第一次创建数据库时生效，之后修改密码不会改动配置文件。
 
 ## 第一次使用
 
@@ -176,7 +176,7 @@ chmod +x start.sh backend/bin/nvr-server backend/third_party/linux-*/*
 ./start.sh
 ```
 
-首次启动同样使用 `admin` / `ChangeMe_Str0ng!` 登录，登录后立即修改密码。
+Linux 首次启动同样使用用户名 `admin`、密码 `admin` 登录，登录后立即修改密码。
 
 启动后，用浏览器打开 `http://<这台机器的IP>:8088`。如果要从其他电脑访问，把 `backend/config.yaml` 里的 `server.base_url` 改成这台机器的实际地址，例如 `http://192.168.1.10:8088`。
 
@@ -203,7 +203,7 @@ sudo systemctl status nvr-server
 适合群晖、威联通等支持 Docker 的 NAS。先修改 `backend/docker-compose.yml` 里的录像、快照、导出目录，然后在项目根目录执行：
 
 ```bash
-echo "NVR_ADMIN_PASSWORD=ChangeMe_Str0ng!" > .env
+echo "NVR_ADMIN_PASSWORD=admin" > .env
 docker compose -f backend/docker-compose.yml up -d --build
 ```
 

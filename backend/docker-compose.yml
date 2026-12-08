@@ -5,7 +5,7 @@ services:
     build:
       context: ..
       dockerfile: backend/Dockerfile
-    image: nvr-nas:2.5.0
+    image: nvr-nas:2.5.1
     container_name: nvr
     restart: unless-stopped
     network_mode: host          # 直连摄像机网段：RTSP 554 + ONVIF 组播发现

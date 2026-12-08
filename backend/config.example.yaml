@@ -15,7 +15,7 @@ server:
 
 auth:
   # 仅首次创建数据库时生效，登录后请立即修改
-  admin_password: ChangeMe_Str0ng!
+  admin_password: admin
   session_hours: 12
   max_fail: 5
   lock_minutes: 10
