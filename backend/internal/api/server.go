@@ -60,6 +60,10 @@ type Server struct {
 
 	// pbSem 限制同时进行的回放转码（每路约占 1 个核心），避免拖动时间轴时刷出多个 ffmpeg。
 	pbSem chan struct{}
+
+	// hlsMu/hlsSessions 管理手机端按需 HLS 回放会话。
+	hlsMu       sync.Mutex
+	hlsSessions map[string]*playbackHLSSession
 }
 
 func New(cfg *config.Config, st *store.Store, hub *ws.Hub, idx *media.Indexer,
@@ -67,7 +71,7 @@ func New(cfg *config.Config, st *store.Store, hub *ws.Hub, idx *media.Indexer,
 	s := &Server{
 		config: cfg, store: st, hub: hub, indexer: idx, recorder: rec, exporter: exp,
 		startedAt: time.Now(), version: version, loginHits: make(map[string][]time.Time),
-		pbSem: make(chan struct{}, 3),
+		pbSem: make(chan struct{}, 3), hlsSessions: make(map[string]*playbackHLSSession),
 	}
 	s.router = s.routes()
 	return s
@@ -82,6 +86,9 @@ func (s *Server) routes() http.Handler {
 	r.Use(s.requestLog)
 
 	r.Get("/api/health", s.health)
+	// HLS 播放列表和分片按随机会话 ID 授权，不依赖浏览器给 video 请求带 Cookie。
+	r.Get("/api/playback/hls/{id}/playlist.m3u8", s.playbackHLSPlaylist)
+	r.Get("/api/playback/hls/{id}/{file}", s.playbackHLSFile)
 	r.Post("/api/auth/login", s.login)
 	r.Post("/api/auth/logout", s.logout)
 	r.Get("/api/auth/me", s.me)
@@ -120,6 +127,9 @@ func (s *Server) routes() http.Handler {
 
 		g.With(s.requirePerm("playback")).Get("/api/playback/segments", s.playbackSegments)
 		g.With(s.requirePerm("playback")).Get("/api/playback/stream", s.playbackStream)
+		// 手机端（iOS WebKit）对无长度 fMP4 不稳定，单独提供 HLS 转码路径。
+		g.With(s.requirePerm("playback")).Post("/api/playback/hls", s.playbackHLSStart)
+		g.With(s.requirePerm("playback")).Delete("/api/playback/hls/{id}", s.playbackHLSStop)
 		g.With(s.requirePerm("playback")).Post("/api/playback/snapshot", s.playbackSnapshot)
 		// 回放页选好起止时间后直接下载，不经过导出队列
 		g.With(s.requirePerm("playback")).Get("/api/playback/export", s.playbackExport)

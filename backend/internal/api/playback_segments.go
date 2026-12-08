@@ -2,6 +2,7 @@
 package api
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 	"os"
@@ -29,6 +30,21 @@ func (s *Server) playbackSegments(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+	// ffmpeg 正在写的分片要等关闭时才写入 moov，回放会报 Invalid data。
+	// 最近几个文件逐个检查 MP4 索引，未封盘或写坏的先从时间轴隐藏，
+	// 这样用户点“最新”时会落到上一段完整录像，而不是黑屏。
+	if len(segs) > 0 {
+		start := len(segs) - 8
+		if start < 0 {
+			start = 0
+		}
+		for i := start; i < len(segs); i++ {
+			if !mp4Playable(segs[i].Path) {
+				segs = append(segs[:i], segs[i+1:]...)
+				i--
+			}
+		}
 	}
 	days, _ := s.store.RecentDays(14)
 
@@ -95,6 +111,35 @@ func dayStart(day string) int64 {
 	return t.Unix()
 }
 
+// mp4Playable 检查 MP4 是否有 moov 索引。ffmpeg 写盘过程中只有 mdat，
+// 文件关闭时才补 moov，此时用播放器打开会得到 Invalid data。
+func mp4Playable(path string) bool {
+	if !strings.EqualFold(filepath.Ext(path), ".mp4") {
+		return true
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || fi.Size() < 8 {
+		return false
+	}
+	head := make([]byte, 64*1024)
+	n, _ := f.ReadAt(head, 0)
+	if bytes.Contains(head[:n], []byte("moov")) {
+		return true
+	}
+	tailLen := int64(2 * 1024 * 1024)
+	if fi.Size() < tailLen {
+		tailLen = fi.Size()
+	}
+	tail := make([]byte, tailLen)
+	n, _ = f.ReadAt(tail, fi.Size()-tailLen)
+	return n > 0 && bytes.Contains(tail[:n], []byte("moov"))
+}
+
 // safeRecordPath 确保请求的录像文件位于录像根目录内。
 func (s *Server) safeRecordPath(p string) (string, error) {
 	if p == "" {
@@ -120,6 +165,9 @@ func (s *Server) safeRecordPath(p string) (string, error) {
 	}
 	if _, err := os.Stat(full); err != nil {
 		return "", fmt.Errorf("录像文件不存在")
+	}
+	if !mp4Playable(full) {
+		return "", fmt.Errorf("该录像仍在写入或文件不完整，请选择更早的片段")
 	}
 	return full, nil
 }

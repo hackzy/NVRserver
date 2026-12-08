@@ -707,6 +707,7 @@ function bindDrag() {
  */
 /* ============ 录像回放 ============ */
 const PB_RENDER = function (sec) {
+  releasePBHLS();
   // 通道可能被删过（id 不连续），当前选中的通道不在列表里就落到第一路
   if (!chanById(state.pb.ch) && CH.length) state.pb.ch = CH[0].id;
   const curCh = chanById(state.pb.ch) || { h: 120, id: 0, name: '未分配通道' };
@@ -823,6 +824,32 @@ function pbSegs() {
 }
 
 function pbVideo() { return queryOne('#pbVideo'); }
+/* iOS 走 HLS：WebKit 对无 Content-Length 的 fragmented MP4 很容易直接报错，
+   HLS 是系统播放器原生支持的格式。 */
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+let pbHLSId = null;
+function releasePBHLS() {
+  const id = pbHLSId;
+  pbHLSId = null;
+  if (!id) return;
+  fetch('/api/playback/hls/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+}
+function pbHLSStart(seg, offset) {
+  releasePBHLS();
+  return apiClient.post('/api/playback/hls', { path: seg.path, q: pbQuality(), t: offset }).then(r => {
+    if (!r || !r.url) throw new Error('服务端未返回回放地址');
+    pbHLSId = r.id;
+    return r.url;
+  });
+}
+function pbPlay(v) {
+  if (!v) return;
+  const p = v.play();
+  if (p && p.catch) p.catch(() => showToast('浏览器阻止了自动播放，请再点一次播放', 'warn'));
+}
 function pbSegmentAt(sec) {
   const hits = state.pb.segs.filter(s => s.path && s.start <= sec && sec < s.end);
   return hits.find(s => s.type !== 'cont') || hits[0] || null;
@@ -837,7 +864,7 @@ function pbAbsSec() {
   const v = pbVideo();
   if (!v || !v.dataset.seg) return state.pb.t * 60;
   const base = Number(String(v.dataset.seg).split('@')[0]) || 0;
-  const off = v.dataset.mode === 'proxy' ? (Number(v.dataset.offset) || 0) : 0;
+  const off = (v.dataset.mode === 'proxy' || v.dataset.mode === 'hls') ? (Number(v.dataset.offset) || 0) : 0;
   return base + off + (Number(v.currentTime) || 0);
 }
 /* 一段播完后找“接续”的下一段：跳过没有视频文件的报警点；
@@ -937,6 +964,7 @@ function pbLoadSegments() {
   const ch = state.pb.ch, date = state.pb.date;
   const v = pbVideo();
   if (v) { v.pause(); v.removeAttribute('src'); v.style.display = 'none'; v.dataset.seg = ''; v.load(); }
+  releasePBHLS();
   state.pb.loaded = false;
   return apiClient.get('/api/playback/segments?ch=' + ch + '&date=' + encodeURIComponent(date))
     .then(r => {
@@ -984,6 +1012,7 @@ function pbSeek(tMin, play, force) {
   const v = pbVideo();
   const still = queryOne('#pbStill');
   if (!seg) {
+    releasePBHLS();
     if (v) { v.pause(); v.style.display = 'none'; v.dataset.seg = ''; }
     if (still) still.style.display = 'none';
     if (play) showToast('该时刻没有录像文件', 'warn');
@@ -993,24 +1022,48 @@ function pbSeek(tMin, play, force) {
   const offset = Math.max(0, sec - seg.start);
   const proxy = pbIsProxy();
   const q = pbQuality();
-  /* 代理模式下"起点"由服务端 -ss 决定，浏览器不需要再 seek；key 里带偏移，拖动即换请求 */
+  const useHLS = proxy && isIOS();
+  /* 代理/HLS 模式下“起点”由服务端 -ss 决定，浏览器不需要再 seek；
+     key 里带偏移，拖动即换请求。 */
   const key = String(seg.start) + (proxy ? '@' + offset.toFixed(1) : '@orig');
+  if (!proxy) releasePBHLS();
   if (v) {
     v.style.display = 'block';
     v.playbackRate = state.pb.speed;
     if (force || v.dataset.seg !== key) {
       v.dataset.seg = key;
-      v.dataset.mode = proxy ? 'proxy' : 'direct';
+      v.dataset.mode = proxy ? (useHLS ? 'hls' : 'proxy') : 'direct';
       v.dataset.offset = String(offset);
-      v.src = proxy
-        ? '/api/playback/stream?path=' + encodeURIComponent(seg.path) + '&q=' + q + '&t=' + offset.toFixed(1)
-        : '/api/playback/stream?path=' + encodeURIComponent(seg.path) + '&q=orig';
+      v.pause();
+      v.removeAttribute('src');
       v.load();
+      if (useHLS) {
+        const requestKey = key;
+        pbHLSStart(seg, offset).then(url => {
+          // 异步准备期间用户可能又拖动了时间轴，只接受仍然匹配的旧请求。
+          if (!v || v.dataset.seg !== requestKey) return;
+          v.src = url;
+          v.load();
+          if (play) pbPlay(v);
+        }).catch(err => {
+          if (!v || v.dataset.seg !== requestKey) return;
+          v.dataset.mode = 'proxy';
+          v.src = '/api/playback/stream?path=' + encodeURIComponent(seg.path) + '&q=' + q + '&t=' + offset.toFixed(1);
+          v.load();
+          showToast('手机端 HLS 准备失败，已回退普通转码：' + (err && err.message ? err.message : err), 'warn');
+          if (play) pbPlay(v);
+        });
+      } else {
+        v.src = proxy
+          ? '/api/playback/stream?path=' + encodeURIComponent(seg.path) + '&q=' + q + '&t=' + offset.toFixed(1)
+          : '/api/playback/stream?path=' + encodeURIComponent(seg.path) + '&q=orig';
+        v.load();
+        if (play) pbPlay(v);
+      }
     } else if (!proxy && Math.abs(v.currentTime - offset) > 1.2) {
       v.currentTime = offset;
     }
-    if (play) { const p = v.play(); if (p && p.catch) p.catch(() => showToast('浏览器阻止了自动播放，请再点一次播放', 'warn')); }
-    else v.pause();
+    if (!play) v.pause();
   }
   return true;
 }
@@ -1232,6 +1285,7 @@ function bindPb() {
 }
 function stopPb() {
   state.pb.playing = false;
+  releasePBHLS();
   if (pbTimer) { clearInterval(pbTimer); pbTimer = null; }
   const v = pbVideo();
   if (v) v.pause();
