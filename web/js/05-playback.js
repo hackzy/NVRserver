@@ -492,8 +492,8 @@ function bindPb() {
     // 页面每次渲染都会重新注册监听，去重防止一次点击被处理两次
     if (e.__pbHandled) return;
     e.__pbHandled = true;
-    const seg = e.target.closest('.tseg');
-    if (seg) { stopPb(); pbSeek(Number(seg.dataset.seek) + 0.02, false); return; }
+    // 时间轴上的录像块不再单独处理 click：定位统一交给 #tlRows 的指针事件，
+    // 否则点击录像块会先按坐标定位、又被 click 拉回片段开头。
     const f = e.target.closest('[data-pbfilter]');
     if (f) {
       state.pb.filter = f.dataset.pbfilter;
@@ -511,10 +511,8 @@ function bindPb() {
     if (!btn) return;
     const a = btn.dataset.pb;
     if (a === 'toggle') {
-      state.pb.playing = !state.pb.playing;
-      const b = queryOne('#pbToggle');
-      if (b) b.innerHTML = state.pb.playing ? renderIcon('pause') + '<span>暂停</span>' : renderIcon('play') + '<span>播放</span>';
-      if (state.pb.playing) pbSeek(state.pb.t, true); else stopPb();
+      if (state.pb.playing) stopPb();
+      else { pbSetPlaying(true); pbSeek(state.pb.t, true); }
     }
     if (a === 'stepfwd') { stopPb(); pbStillAt(1 / 13); return; }
     if (a === 'stepback') { stopPb(); pbStillAt(-1 / 13); return; }
@@ -558,13 +556,8 @@ function bindPb() {
     });
     v.addEventListener('error', () => showToast('该片段无法播放（文件可能已被清理，或本机无对应编码硬解）', 'err'));
   }
-  /* 时间轴点击 / 拖动定位 */
+  /* 时间轴点击 / 拖动定位：松手后从该时刻直接起播（与录像机操作一致） */
   const rows = queryOne('#tlRows');
-  const seek = e => {
-    const box = rows.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
-    pbSeek(ratio * 1440, false);
-  };
   // 拖动过程只移动播放头，松手才发起一次回放请求：避免拖一下刷出十几个转码进程
   const seekPreview = e => {
     const box = rows.getBoundingClientRect();
@@ -574,21 +567,40 @@ function bindPb() {
   };
   let dragging = false;
   rows.addEventListener('pointerdown', e => {
-    dragging = true; rows.setPointerCapture(e.pointerId); stopPb(); seekPreview(e);
+    if (e.button !== undefined && e.button !== 0) return;
+    dragging = true;
+    try { rows.setPointerCapture(e.pointerId); } catch (err) { }
+    stopPb();
+    seekPreview(e);
   });
   rows.addEventListener('pointermove', e => { if (dragging) seekPreview(e); });
   rows.addEventListener('pointerup', e => {
-    if (dragging) seek(e);
-    dragging = false; try { rows.releasePointerCapture(e.pointerId); } catch (err) { }
+    if (!dragging) return;
+    dragging = false;
+    try { rows.releasePointerCapture(e.pointerId); } catch (err) { }
+    const box = rows.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+    state.pb.t = ratio * 1440;
+    updatePlayhead();
+    pbSetPlaying(true);
+    if (!pbSeek(state.pb.t, true)) pbSetPlaying(false);
+  });
+  rows.addEventListener('pointercancel', e => {
+    dragging = false;
+    try { rows.releasePointerCapture(e.pointerId); } catch (err) { }
   });
 }
+// 统一维护播放状态与按钮文案
+function pbSetPlaying(on) {
+  state.pb.playing = !!on;
+  const b = queryOne('#pbToggle');
+  if (b) b.innerHTML = state.pb.playing ? renderIcon('pause') + '<span>暂停</span>' : renderIcon('play') + '<span>播放</span>';
+}
 function stopPb() {
-  state.pb.playing = false;
   releasePBHLS();
   if (pbTimer) { clearInterval(pbTimer); pbTimer = null; }
   const v = pbVideo();
   if (v) v.pause();
-  const b = queryOne('#pbToggle');
-  if (b) b.innerHTML = renderIcon('play') + '<span>播放</span>';
+  pbSetPlaying(false);
 }
 PAGE_RENDER.playback = PB_RENDER;
