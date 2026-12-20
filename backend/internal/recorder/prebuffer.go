@@ -79,6 +79,8 @@ func (m *Manager) loopPreBuf(ctx context.Context, p *preBuf, rtsp string) {
 		args := []string{
 			"-hide_banner", "-loglevel", "warning", "-nostdin",
 			"-rtsp_transport", "tcp",
+			// 断流防卡死：10 秒无数据即退出重连
+			"-timeout", "10000000",
 			"-i", rtsp,
 			"-map", "0:v:0", "-map", "0:a:0?",
 			"-c:v", "copy", "-c:a", "aac", "-b:a", "64k",

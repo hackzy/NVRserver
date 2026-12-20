@@ -69,7 +69,7 @@ D:\CODE\NVRserver
 | 模块 | 生命周期 | 说明 |
 | --- | --- | --- |
 | HTTP / SQLite / WS | 常驻 | 控制面，很轻 |
-| 录像 ffmpeg | 按录像计划 | `off` 不启动；`cont/schedule/motion` 才常驻 |
+| 录像 ffmpeg | 按录像计划 | `off` 不启动；`cont/schedule` 常驻拉流切片；`motion/alarm` 只常驻预录缓冲，事件触发才生成片段 |
 | 预录环 `_prebuf` | 仅事件模式需要 | 2 秒一片、约 130 秒环形 |
 | ONVIF 事件订阅 | 按 `events=true` 计划 | 每 30 秒 Sync，20 秒长轮询 |
 | 预览转码 ffmpeg | 第一次 WHEP 时 | 有读者就续命，最后读者离开 3 分钟后退出 |

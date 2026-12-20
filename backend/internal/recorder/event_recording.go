@@ -294,6 +294,8 @@ func (m *Manager) recordDirect(ch int, evKind string, dur int, root string) {
 	args := []string{
 		"-hide_banner", "-loglevel", "warning", "-nostdin", "-y",
 		"-rtsp_transport", "tcp",
+		// 断流防卡死：10 秒无数据即退出
+		"-timeout", "10000000",
 		"-i", rtsp,
 		"-t", strconv.Itoa(dur),
 		"-map", "0:v:0", "-map", "0:a:0?",

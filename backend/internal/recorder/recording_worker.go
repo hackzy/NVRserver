@@ -31,8 +31,16 @@ func (m *Manager) run(ctx context.Context, w *worker) {
 			w.set("stopped", "")
 			return
 		}
-		// 报警联动：平时不录，只开"预录环形缓冲"等报警。
-		if rule.Mode == "alarm" {
+		// 报警联动 / 移动侦测：平时不录，只开"预录环形缓冲"等事件，收到事件才生成片段。
+		if rule.Mode == "alarm" || rule.Mode == "motion" {
+			// 移动侦测要遵守计划时段：不在时段内不布防，事件来了也不录。
+			if rule.Mode == "motion" && !activeNow(rule) {
+				m.stopPreBuf(w.ch)
+				w.set("waiting", "不在录像计划时段内")
+				_ = m.store.SetDeviceStatus(int64(w.ch), "online")
+				sleepCtx(ctx, 30*time.Second)
+				continue
+			}
 			rtsp := store.BuildRTSP(dev)
 			pre := rule.PreSec
 			if pre < 0 {
@@ -59,25 +67,8 @@ func (m *Manager) run(ctx context.Context, w *worker) {
 			sleepCtx(ctx, 15*time.Second)
 			continue
 		}
-		// 移动侦测：计划时段内连续录像，同时保留预录缓冲给事件片段用（事前 30 秒就靠它）。
-		// 连续/定时模式没有事件片段，收掉缓冲别一直占一路流。
-		if rule.Mode == "motion" {
-			rtspPre := store.BuildRTSP(dev)
-			pre := rule.PreSec
-			if pre < 0 {
-				pre = 0
-			}
-			if pre > 30 {
-				pre = 30
-			}
-			if rtspPre != "" && pre > 0 {
-				m.ensurePreBuf(ctx, w.ch, rtspPre, pre)
-			} else {
-				m.stopPreBuf(w.ch)
-			}
-		} else {
-			m.stopPreBuf(w.ch)
-		}
+		// 连续 / 定时录像：计划时段内拉流切片，不需要预录缓冲。
+		m.stopPreBuf(w.ch)
 		if !activeNow(rule) {
 			w.set("waiting", "不在录像计划时段内")
 			_ = m.store.SetDeviceStatus(int64(w.ch), "online")
@@ -95,6 +86,8 @@ func (m *Manager) run(ctx context.Context, w *worker) {
 		args := []string{
 			"-hide_banner", "-loglevel", "warning", "-nostdin",
 			"-rtsp_transport", "tcp",
+			// 摄像头断流但没关 TCP 时，socket 读取 10 秒无数据就退出重连，避免进程永久卡死
+			"-timeout", "10000000",
 			"-i", rtsp,
 			"-map", "0:v:0", "-map", "0:a:0?",
 			// 视频原样拷贝（不降分辨率），音频转 AAC：不少 IPC 的 G.711(pcm_mulaw) 无法直接封装进 mp4

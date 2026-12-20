@@ -1423,7 +1423,7 @@ function openPlanModal(chId) {
   const ov = modal('录像计划 · CH' + padNumber(c.id) + ' ' + escapeHtml(c.name),
     '<div style="display:flex;flex-direction:column;gap:12px">' +
       '<div class="field"><label>录像模式</label><select class="select" id="plMode">' + modeOpts + '</select>' +
-        '<span class="hint">全天连续 = 7×24 一直录；定时录像 = 只在下面的时段内录；移动侦测 = 计划时段内连续录，事件另外在时间轴标红；报警联动 = 平时不录，收到报警才录。</span></div>' +
+        '<span class="hint">全天连续 = 7×24 一直录；定时录像 = 只在下面的时段内录；移动侦测 = 计划时段内只在收到移动侦测事件时录（事前预录 + 事后时长），没有事件不录；报警联动 = 全天布防，收到报警才录。</span></div>' +
       '<div id="plRangeWrap"></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn btn-sm" id="plAddRange">' + renderIcon('plus') + '添加时段</button>' +
@@ -1435,7 +1435,7 @@ function openPlanModal(chId) {
         '<div class="field" style="flex:1;min-width:160px"><label>事件后录像秒数（5–300）</label><input class="input mono" id="plEventSec" type="number" min="5" max="300" value="' + draft.event_sec + '"></div>' +
         '<div class="field" style="flex:1;min-width:160px"><label>事前预录秒数（0–30，0 关闭）</label><input class="input mono" id="plPreSec" type="number" min="0" max="30" value="' + draft.pre_sec + '"></div>' +
       '</div>' +
-      '<div class="note">' + renderIcon('alert-triangle') + '<span>事件订阅需要摄像头支持 ONVIF Events 并把「移动侦测」打开；保存后服务会自动建立 PullPoint 订阅，收到侦测事件立刻写报警，并把「事前 N 秒（最多 30）+ 事后 M 秒」拼成一段事件片段（存到 CHxx_EV），点时间轴上的报警点就能直接看这段；移动侦测模式同时还会在计划时段内连续录像。预录需要常驻一路轻量缓冲，设置越大占用的临时写盘越多。</span></div>' +
+      '<div class="note">' + renderIcon('alert-triangle') + '<span>事件订阅需要摄像头支持 ONVIF Events 并把「移动侦测」打开；保存后服务会自动建立 PullPoint 订阅，收到侦测事件立刻写报警，并把「事前 N 秒（最多 30）+ 事后 M 秒」拼成一段事件片段（存到 CHxx_EV），点时间轴上的报警点就能直接看这段；移动侦测模式没事件时不产生连续录像，需要全天不断档请改用定时录像或全天连续。预录需要常驻一路轻量缓冲，设置越大占用的临时写盘越多。</span></div>' +
     '</div>',
     '<button class="btn btn-ghost" data-close>取消</button>' +
     '<button class="btn" id="plTest">测试事件</button>' +
