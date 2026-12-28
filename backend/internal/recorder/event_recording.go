@@ -89,23 +89,26 @@ func (m *Manager) eventWorker(ch int, t0 time.Time, evKind string, rule *store.R
 	if pre > 0 && state == "running" {
 		// 事件一发生就把"事前切片"拷一份出来，否则等事件录完，环形缓冲已经把老切片覆盖掉了
 		grab := m.grabPreBuf(ch, t0, pre)
-		if grab != "" {
+		if grab == "" {
+			// 预录进程刚启动/刚重连还没有可用切片：别干等事件窗口结束才回退，直接开始抓流
+			m.logCh(ch, fmt.Sprintf("收到%s事件：预录暂无可用切片，改为直接抓流录像 %d 秒", evKind, rule.EventSec), "warn")
+		} else {
 			defer os.RemoveAll(grab)
-		}
-		m.logCh(ch, fmt.Sprintf("收到%s事件：预录已就绪，录 %d 秒（含事前 %d 秒）", evKind, rule.EventSec, pre), "warn")
-		for {
-			m.eventMu.Lock()
-			until := m.eventUntil[ch]
-			m.eventMu.Unlock()
-			if time.Now().Unix() >= until {
-				break
+			m.logCh(ch, fmt.Sprintf("收到%s事件：预录已就绪，录 %d 秒（含事前 %d 秒）", evKind, rule.EventSec, pre), "warn")
+			for {
+				m.eventMu.Lock()
+				until := m.eventUntil[ch]
+				m.eventMu.Unlock()
+				if time.Now().Unix() >= until {
+					break
+				}
+				sleepCtx(m.ctxOrBackground(), 500*time.Millisecond)
 			}
-			sleepCtx(m.ctxOrBackground(), 500*time.Millisecond)
+			if m.assemblePreBuf(ch, t0, pre, grab, root) {
+				return
+			}
+			m.logCh(ch, "预录拼片失败，回退为直接抓流录像", "warn")
 		}
-		if m.assemblePreBuf(ch, t0, pre, grab, root) {
-			return
-		}
-		m.logCh(ch, "预录拼片失败，回退为直接抓流录像", "warn")
 	}
 	m.recordDirect(ch, evKind, rule.EventSec, root)
 }
@@ -294,15 +297,17 @@ func (m *Manager) recordDirect(ch int, evKind string, dur int, root string) {
 	args := []string{
 		"-hide_banner", "-loglevel", "warning", "-nostdin", "-y",
 		"-rtsp_transport", "tcp",
-		// 断流防卡死：10 秒无数据即退出
-		"-timeout", "10000000",
+	}
+	// 断流防卡死：socket 10 秒无数据即退出（参数名按 ffmpeg 版本自动适配）
+	args = append(args, rtspTimeoutArgs(ffmpeg)...)
+	args = append(args,
 		"-i", rtsp,
 		"-t", strconv.Itoa(dur),
 		"-map", "0:v:0", "-map", "0:a:0?",
 		"-c:v", "copy", "-c:a", "aac", "-b:a", "64k",
 		"-movflags", "+faststart",
 		dst,
-	}
+	)
 	cmd := exec.CommandContext(ctx, ffmpeg, args...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
@@ -311,13 +316,20 @@ func (m *Manager) recordDirect(ch int, evKind string, dur int, root string) {
 		return
 	}
 	m.logCh(ch, fmt.Sprintf("收到%s事件，开始录像 %d 秒（无预录）", evKind, dur), "warn")
-	_ = cmd.Wait()
+	waitErr := cmd.Wait()
 	if seg, ok := m.indexer.ParseSegmentPath(dst); ok {
 		_, _ = m.store.UpsertSegment(seg)
+		m.logCh(ch, fmt.Sprintf("%s事件片段已生成：%s", evKind, filepath.Base(dst)), "ok")
+		if m.hub != nil {
+			m.hub.Publish("record", map[string]any{"type": "record", "ch": ch, "path": dst, "kind": "motion"})
+		}
+		return
 	}
-	if m.hub != nil {
-		m.hub.Publish("record", map[string]any{"type": "record", "ch": ch, "path": dst, "kind": "motion"})
+	msg := strings.TrimSpace(stderr.String())
+	if len(msg) > 240 {
+		msg = msg[len(msg)-240:]
 	}
+	m.logCh(ch, fmt.Sprintf("%s事件录像失败：%v %s", evKind, waitErr, msg), "bad")
 }
 
 // ---- 预录环形缓冲 ----

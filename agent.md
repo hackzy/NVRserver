@@ -209,6 +209,7 @@ WebSocket：`/ws/{topic}`，报警 topic 为 `alarms`，前端据此即时刷新
 | 部分摄像头出画面慢 | 是否多路同时冷启动；检查 `ffmpeg-chXX.log`；首屏并发是否被改大 |
 | 回放看不到刚录的片段 | 分片是否封口、`MP4Complete`、`indexRecent` 日志、`segments` 是否有记录 |
 | 移动侦测不报警 | `/api/events/status` 的 `state/events/last_ts`；摄像头侧移动侦测开关/区域；是否被 60 秒去重 |
+| 移动侦测只有告警没有录像 | 预录/事件录像日志里的 ffmpeg 退出原因；ffmpeg 版本与 RTSP 读超时参数是否匹配（老版本只能用 `-stimeout`，新版本才是 `-timeout`，见 `recorder/rtsp_opts.go`）；`_prebuf/CHxx` 是否有切片 |
 | 报警串到别的通道 | `alarms.ch` 是否是设备名；按 `meta.ip` 兜底匹配 |
 | 服务起不来/预览全挂 | 端口 8088/8554/8889/9997 是否被占；`third_party` 下 ffmpeg/mediamtx 是否存在；`/api/health` |
 | 磁盘满/不切盘 | `GET /api/storage/` 的 roots/free；`min_free_gb`、`overwrite_percent`、`volmgr` 日志 |

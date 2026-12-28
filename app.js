@@ -1501,7 +1501,7 @@ function openPlanModal(chId) {
       draft.events = ov.querySelector('#plEvents').getAttribute('aria-checked') === 'true';
       draft.event_sec = Number(ov.querySelector('#plEventSec').value) || 30;
       const preInp = ov.querySelector('#plPreSec');
-      draft.pre_sec = preInp ? Math.max(0, Math.min(15, Number(preInp.value) || 0)) : 0;
+      draft.pre_sec = preInp ? Math.max(0, Math.min(30, Number(preInp.value) || 0)) : 0;
       ov.querySelectorAll('[data-rt]').forEach(inp => { draft.ranges[Number(inp.dataset.rt)].start = t2m(inp.value); });
       ov.querySelectorAll('[data-re]').forEach(inp => { draft.ranges[Number(inp.dataset.re)].end = t2m(inp.value); });
       if (draft.mode !== 'off' && draft.mode !== 'cont' && !draft.ranges.length) { showToast('定时/侦测模式至少要有一个时段', 'err'); return; }

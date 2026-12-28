@@ -86,16 +86,19 @@ func (m *Manager) run(ctx context.Context, w *worker) {
 		args := []string{
 			"-hide_banner", "-loglevel", "warning", "-nostdin",
 			"-rtsp_transport", "tcp",
-			// 摄像头断流但没关 TCP 时，socket 读取 10 秒无数据就退出重连，避免进程永久卡死
-			"-timeout", "10000000",
+		}
+		// 摄像头断流但没关 TCP 时，socket 读取 10 秒无数据就退出重连，避免进程永久卡死
+		// （参数名按 ffmpeg 版本自动适配：老版本 -stimeout，新版本 -timeout）
+		args = append(args, rtspTimeoutArgs(ffmpeg)...)
+		args = append(args,
 			"-i", rtsp,
 			"-map", "0:v:0", "-map", "0:a:0?",
 			// 视频原样拷贝（不降分辨率），音频转 AAC：不少 IPC 的 G.711(pcm_mulaw) 无法直接封装进 mp4
 			"-c:v", "copy", "-c:a", "aac", "-b:a", "64k",
-			"-f", "segment", "-segment_time", strconv.Itoa(m.config.Storage.SegmentMinutes * 60),
+			"-f", "segment", "-segment_time", strconv.Itoa(m.config.Storage.SegmentMinutes*60),
 			"-reset_timestamps", "1", "-strftime", "1", "-segment_format", "mp4",
 			pattern,
-		}
+		)
 		runCtx, runCancel := context.WithCancel(ctx)
 		cmd := exec.CommandContext(runCtx, ffmpeg, args...)
 		var stderr strings.Builder
