@@ -511,8 +511,16 @@ function bindPb() {
     if (!btn) return;
     const a = btn.dataset.pb;
     if (a === 'toggle') {
-      if (state.pb.playing) stopPb();
-      else { pbSetPlaying(true); pbSeek(state.pb.t, true); }
+      if (state.pb.playing) { stopPb(); return; }
+      // 播放头停在空档（移动侦测模式无事件时段）：自动跳到之后最近一段录像再播
+      const sec = Math.round(state.pb.t * 60);
+      if (!pbSegmentAt(sec)) {
+        const media = pbMediaSegs();
+        const next = media.find(s => s.start > sec) || media[media.length - 1];
+        if (next) { state.pb.t = Math.min(1440, next.start / 60 + 0.01); updatePlayhead(); }
+      }
+      pbSetPlaying(true);
+      if (!pbSeek(state.pb.t, true)) pbSetPlaying(false);
     }
     if (a === 'stepfwd') { stopPb(); pbStillAt(1 / 13); return; }
     if (a === 'stepback') { stopPb(); pbStillAt(-1 / 13); return; }
@@ -566,21 +574,44 @@ function bindPb() {
     updatePlayhead();
   };
   let dragging = false;
+  let downX = 0;
+  let downBar = null; // 按下时命中的片段条（连续/移动侦测/报警），松手且未拖动时对齐到它
   rows.addEventListener('pointerdown', e => {
     if (e.button !== undefined && e.button !== 0) return;
     dragging = true;
+    downX = e.clientX;
+    downBar = e.target.closest('.tseg[data-seek]');
     try { rows.setPointerCapture(e.pointerId); } catch (err) { }
     stopPb();
+    // 按下事件条时先把播放头吸到条目起点；按下空白处仍按像素定位
+    if (downBar) { state.pb.t = Math.min(1440, Number(downBar.dataset.seek) || 0); updatePlayhead(); }
+    else seekPreview(e);
+  });
+  rows.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    // 按住片段条轻微抖动不算拖动；真正拖出 4px 后才改按像素连续定位
+    if (downBar && Math.abs(e.clientX - downX) < 4) return;
+    downBar = null;
     seekPreview(e);
   });
-  rows.addEventListener('pointermove', e => { if (dragging) seekPreview(e); });
   rows.addEventListener('pointerup', e => {
     if (!dragging) return;
     dragging = false;
     try { rows.releasePointerCapture(e.pointerId); } catch (err) { }
     const box = rows.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
-    state.pb.t = ratio * 1440;
+    if (downBar) {
+      /* 事件片段只有几十秒，条形为了看清有最小宽度，按像素换算的时间大多会落到片段之外
+         （提示“该时刻没有录像文件”）。点在片段条上时对齐到该条目自身的时间。 */
+      const seek = Number(downBar.dataset.seek) || 0;
+      const raw = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * 1440;
+      const seg = (state.pb.segs || []).find(s => s.path && Math.abs(s.start / 60 - seek) < 1e-4);
+      // 连续录像条较长，落点确实有录像时按精确位置播；事件条吸附到片段起点（+0.01 分钟避免取整落到片段前）
+      state.pb.t = (seg && raw >= seg.start / 60 && raw < seg.end / 60) ? raw : Math.min(1440, seek + 0.01);
+      downBar = null;
+    } else {
+      const ratio = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+      state.pb.t = ratio * 1440;
+    }
     updatePlayhead();
     pbSetPlaying(true);
     if (!pbSeek(state.pb.t, true)) pbSetPlaying(false);
